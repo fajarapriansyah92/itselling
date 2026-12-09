@@ -26,6 +26,7 @@ class _MidtransPaymentCardState extends State<MidtransPaymentCard> {
   bool _isLoadingToken = false;
   bool _isSyncing = false;
   String? _snapToken;
+  String? _snapRedirectUrl;
   String? _vaNumber;
   String? _paymentBank;
   Timer? _pollingTimer;
@@ -39,10 +40,11 @@ class _MidtransPaymentCardState extends State<MidtransPaymentCard> {
   void initState() {
     super.initState();
     _snapToken = widget.order.snapToken;
+    _snapRedirectUrl = widget.order.snapRedirectUrl;
     _vaNumber = widget.order.vaNumber;
     _paymentBank = widget.order.paymentBank;
 
-    if (_snapToken == null && widget.order.status == 'pending') {
+    if ((_snapToken == null || _snapRedirectUrl == null) && widget.order.status == 'pending') {
       _generateSnapToken();
     }
 
@@ -75,6 +77,7 @@ class _MidtransPaymentCardState extends State<MidtransPaymentCard> {
       if (mounted) {
         setState(() {
           _snapToken = res['token'] as String?;
+          _snapRedirectUrl = res['redirect_url'] as String?;
           _isLoadingToken = false;
         });
       }
@@ -194,11 +197,15 @@ class _MidtransPaymentCardState extends State<MidtransPaymentCard> {
   }
 
   Future<void> _openPaymentWeb() async {
-    final copyText = _vaNumber ?? widget.order.orderNumber;
-    await Clipboard.setData(ClipboardData(text: copyText));
+    if (_snapRedirectUrl == null || _snapRedirectUrl!.isEmpty) {
+      await _generateSnapToken();
+    }
 
     final baseUrl = ApiClient.instance.baseUrl.replaceAll(RegExp(r'/+$'), '');
-    final uri = Uri.parse('$baseUrl/pay/${widget.order.orderNumber}');
+    final targetUrl = (_snapRedirectUrl != null && _snapRedirectUrl!.isNotEmpty)
+        ? _snapRedirectUrl!
+        : '$baseUrl/pay/${widget.order.orderNumber}';
+    final uri = Uri.parse(targetUrl);
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -210,16 +217,14 @@ class _MidtransPaymentCardState extends State<MidtransPaymentCard> {
             borderRadius: BorderRadius.circular(14),
             side: const BorderSide(color: Color(0xFFBFDBFE), width: 1.2),
           ),
-          content: Row(
+          content: const Row(
             children: [
-              const Icon(Icons.open_in_browser_rounded, color: _primaryBlue, size: 20),
-              const SizedBox(width: 10),
+              Icon(Icons.open_in_browser_rounded, color: _primaryBlue, size: 20),
+              SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  _vaNumber != null
-                      ? 'Nomor VA ($copyText) otomatis disalin! Membuka halaman pembayaran di Chrome...'
-                      : 'Membuka halaman pembayaran di Chrome...',
-                  style: const TextStyle(color: _textDark, fontWeight: FontWeight.w700, fontSize: 13),
+                  'Membuka halaman pembayaran resmi Midtrans Snap...',
+                  style: TextStyle(color: _textDark, fontWeight: FontWeight.w700, fontSize: 13),
                 ),
               ),
             ],
