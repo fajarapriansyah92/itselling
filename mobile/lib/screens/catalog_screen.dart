@@ -13,7 +13,6 @@ import '../widgets/error_banner.dart';
 import '../widgets/notifications_sheet.dart';
 import '../widgets/product_image.dart';
 import '../widgets/profile_quick_sheet.dart';
-import '../widgets/server_settings_dialog.dart';
 import 'cart_screen.dart';
 import 'product_detail_screen.dart';
 import 'user_chat_list_screen.dart';
@@ -504,15 +503,6 @@ class _CatalogScreenState extends State<CatalogScreen> {
               ),
             ),
             const SizedBox(width: 6),
-
-            // Server / Activity Pulse button
-            IconButton(
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.dns_outlined,
-                  color: Color(0xFF4B5563), size: 21),
-              tooltip: 'Status Server & Jaringan',
-              onPressed: () => ServerSettingsDialog.show(context),
-            ),
 
             // Live Product Chat Consultation button with realtime unread badge
             Stack(

@@ -46,7 +46,7 @@ class AuthProvider extends ChangeNotifier {
     required String password,
     required String passwordConfirmation,
   }) async {
-    final (token, user) = await ApiService.register(
+    await ApiService.register(
       name: name,
       email: email,
       phone: phone,
@@ -54,7 +54,6 @@ class AuthProvider extends ChangeNotifier {
       password: password,
       passwordConfirmation: passwordConfirmation,
     );
-    await _startSession(token, user);
   }
 
   Future<void> updateProfile({required String name, required String phone, required String address}) async {

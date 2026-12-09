@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../core/api_client.dart';
 import '../core/app_config.dart';
 import '../providers/auth_provider.dart';
-import '../widgets/server_settings_dialog.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -233,18 +232,6 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                 ),
                               ),
                             ],
-                          ),
-                          // Server Settings Button
-                          Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: IconButton(
-                              tooltip: 'Alamat server & diagnostik API',
-                              icon: const Icon(Icons.dns_outlined, color: Colors.white, size: 20),
-                              onPressed: () => ServerSettingsDialog.show(context),
-                            ),
                           ),
                         ],
                       ),
