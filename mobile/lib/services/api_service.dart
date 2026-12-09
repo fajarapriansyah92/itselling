@@ -115,8 +115,8 @@ class ApiService {
 
   // ---------- Pesanan ----------
 
-  static Future<Paginated<Order>> fetchOrders({int page = 1}) async {
-    final json = await _client.get('/orders', query: {'page': '$page'});
+  static Future<Paginated<Order>> fetchOrders({int page = 1, bool silent = false}) async {
+    final json = await _client.get('/orders', query: {'page': '$page'}, silent: silent);
     return Paginated.fromJson(json, Order.fromJson);
   }
 

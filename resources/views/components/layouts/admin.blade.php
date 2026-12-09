@@ -242,11 +242,9 @@
                             <svg class="size-[17px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                             </svg>
-                            @if ($unreadCount > 0)
-                                <span id="notif-bell-badge" class="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white ring-2 ring-white">
-                                    {{ $unreadCount > 9 ? '9+' : $unreadCount }}
-                                </span>
-                            @endif
+                            <span id="notif-bell-badge" class="{{ $unreadCount > 0 ? '' : 'hidden' }} absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-bold text-white ring-2 ring-white">
+                                {{ $unreadCount > 9 ? '9+' : $unreadCount }}
+                            </span>
                         </button>
 
                         <!-- Dropdown Panel -->
@@ -267,7 +265,7 @@
                                 @endif
                             </div>
 
-                            <div class="max-h-[340px] overflow-y-auto divide-y divide-slate-100">
+                            <div id="notif-dropdown-list" class="max-h-[340px] overflow-y-auto divide-y divide-slate-100">
                                 @forelse ($latestNotifications as $notif)
                                     <a href="{{ $notif->link ?? '#' }}"
                                        data-read-url="{{ route('admin.notifications.read', $notif) }}"
@@ -686,6 +684,103 @@
                     // Ignore network error
                 }
             })();
+
+            // Real-Time Polling Notifikasi Admin (tiap 5 detik, ringan & otomatis jeda jika tab tidak aktif)
+            let lastSeenNotifId = {{ (int) ($latestNotifications->first()?->id ?? 0) }};
+            let isPollingNotif = false;
+
+            const toastContainer = document.createElement('div');
+            toastContainer.id = 'realtime-toast-container';
+            toastContainer.className = 'fixed top-5 right-5 z-[9999] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none';
+            document.body.appendChild(toastContainer);
+
+            function showRealtimeToast(item) {
+                const toast = document.createElement('a');
+                toast.href = item.read_url || item.link || '#';
+                toast.className = 'pointer-events-auto flex items-start gap-3 rounded-2xl border border-blue-200 bg-white p-4 shadow-2xl shadow-blue-900/15 transition-all duration-300 translate-y-0 opacity-100 hover:border-[#1B64F2]';
+                toast.innerHTML = `
+                    <div class="size-9 rounded-xl bg-[#1B64F2] text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                        </svg>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-xs font-extrabold text-slate-900 truncate"></p>
+                            <span class="rounded-full bg-blue-50 px-2 py-0.5 text-[9px] font-extrabold text-[#1B64F2]">BARU</span>
+                        </div>
+                        <p class="text-[11.5px] text-slate-600 mt-0.5 line-clamp-2 leading-snug"></p>
+                    </div>
+                `;
+                toast.querySelectorAll('p')[0].textContent = item.title || 'Notifikasi Baru';
+                toast.querySelectorAll('p')[1].textContent = item.message || '';
+                toastContainer.prepend(toast);
+
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(-8px)';
+                    setTimeout(() => toast.remove(), 300);
+                }, 6000);
+            }
+
+            async function pollAdminNotifications() {
+                if (document.hidden || isPollingNotif) return;
+                isPollingNotif = true;
+                try {
+                    const res = await fetch("{{ route('admin.notifications.index') }}?poll=1", {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-Silent-Poll': '1'
+                        }
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json();
+
+                    const bellBadge = document.getElementById('notif-bell-badge');
+                    if (bellBadge) {
+                        if (data.unread_count > 0) {
+                            bellBadge.textContent = data.unread_count > 9 ? '9+' : String(data.unread_count);
+                            bellBadge.classList.remove('hidden');
+                        } else {
+                            bellBadge.classList.add('hidden');
+                        }
+                    }
+
+                    if (data.latest_id > lastSeenNotifId && Array.isArray(data.items) && data.items.length > 0) {
+                        const newItems = data.items.filter(item => item.id > lastSeenNotifId);
+                        lastSeenNotifId = data.latest_id;
+
+                        newItems.slice(0, 2).reverse().forEach(item => showRealtimeToast(item));
+
+                        const listEl = document.getElementById('notif-dropdown-list');
+                        if (listEl) {
+                            listEl.innerHTML = data.items.map(item => `
+                                <a href="${item.read_url || item.link || '#'}"
+                                   class="notif-item flex items-start gap-3 p-3.5 hover:bg-slate-50 transition group ${item.is_unread ? 'bg-blue-50/50' : ''}">
+                                    <div class="size-8 rounded-lg shrink-0 flex items-center justify-center mt-0.5 bg-blue-50 text-[#1B64F2] border border-blue-200">
+                                        <svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="flex items-center justify-between gap-1">
+                                            <p class="text-xs font-bold text-slate-900 truncate group-hover:text-[#1B64F2] transition">${item.title.replace(/</g, '&lt;')}</p>
+                                            ${item.is_unread ? '<span class="notif-unread-dot size-2 rounded-full bg-[#1B64F2] shrink-0"></span>' : ''}
+                                        </div>
+                                        <p class="text-[11px] text-slate-600 line-clamp-2 mt-0.5 leading-snug">${item.message.replace(/</g, '&lt;')}</p>
+                                        <p class="text-[10px] text-slate-400 mt-1 font-mono">${item.time_human}</p>
+                                    </div>
+                                </a>
+                            `).join('');
+                        }
+                    }
+                } catch (_) {
+                    // Ignore transient network errors
+                } finally {
+                    isPollingNotif = false;
+                }
+            }
+
+            setInterval(pollAdminNotifications, 5000);
         });
     </script>
 </body>
