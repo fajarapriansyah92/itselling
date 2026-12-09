@@ -49,10 +49,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', LogApiReque
     Route::get('/api-monitor', [ApiMonitorController::class, 'index'])->name('api-monitor.index');
     Route::post('/api-monitor/clear', [ApiMonitorController::class, 'clear'])->name('api-monitor.clear');
 
-    // Notifications: daftar notifikasi lonceng & tandai sudah dibaca
+    // Notifications: daftar notifikasi lonceng, tandai sudah dibaca, & bersihkan
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
-    Route::match(['GET', 'POST'], '/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
     Route::match(['GET', 'POST'], '/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+    Route::post('/notifications/clear-read', [NotificationController::class, 'clearRead'])->name('notifications.clear-read');
+    Route::match(['GET', 'POST'], '/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::delete('/notifications/{notification}', [NotificationController::class, 'destroy'])->name('notifications.destroy');
 
     // Order & Product Chats: inbox chat pesanan & konsultasi produk dengan pelanggan
     Route::get('/chats', [OrderChatController::class, 'index'])->name('chats.index');

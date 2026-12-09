@@ -51,13 +51,12 @@ class OrderMessageController extends Controller
             'message' => trim($validated['message']),
         ]);
 
-        // Buat notifikasi untuk Admin Dashboard
-        AdminNotification::create([
-            'type' => 'order_chat',
-            'title' => 'Pesan Baru Pesanan #'.$order->order_number,
-            'message' => $request->user()->name.': '.Str::limit($message->message, 80),
-            'link' => route('admin.orders.show', $order),
-        ]);
+        // Buat/perbarui notifikasi untuk Admin Dashboard (anti-spam jika belum dibaca)
+        AdminNotification::notifyChat(
+            'Pesan Baru Pesanan #'.$order->order_number,
+            $request->user()->name.': '.Str::limit($message->message, 80),
+            route('admin.orders.show', $order),
+        );
 
         return (new OrderMessageResource($message->load('user')))
             ->response()

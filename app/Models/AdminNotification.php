@@ -55,4 +55,34 @@ class AdminNotification extends Model
             'link' => route('admin.orders.show', $order),
         ]);
     }
+
+    /**
+     * Create or update an unread chat notification to avoid spamming duplicate rows.
+     */
+    public static function notifyChat(string $title, string $message, string $link): self
+    {
+        $existing = self::where('type', 'order_chat')
+            ->where('link', $link)
+            ->whereNull('read_at')
+            ->latest('id')
+            ->first();
+
+        if ($existing) {
+            $existing->forceFill([
+                'title' => $title,
+                'message' => $message,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ])->save();
+
+            return $existing;
+        }
+
+        return self::create([
+            'type' => 'order_chat',
+            'title' => $title,
+            'message' => $message,
+            'link' => $link,
+        ]);
+    }
 }

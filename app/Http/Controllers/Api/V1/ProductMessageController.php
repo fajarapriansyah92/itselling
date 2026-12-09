@@ -80,13 +80,12 @@ class ProductMessageController extends Controller
             'message' => $request->message,
         ]);
 
-        // Buat notifikasi agar admin langsung auto-detect pertanyaan produk ini
-        AdminNotification::create([
-            'type' => 'order_chat',
-            'title' => "Tanya Produk: {$product->name}",
-            'message' => "{$request->user()->name}: \"{$message->message}\"",
-            'link' => route('admin.chats.product.show', $inquiry),
-        ]);
+        // Buat/perbarui notifikasi agar admin langsung auto-detect pertanyaan produk ini (anti-spam)
+        AdminNotification::notifyChat(
+            "Tanya Produk: {$product->name}",
+            "{$request->user()->name}: \"{$message->message}\"",
+            route('admin.chats.product.show', $inquiry),
+        );
 
         return response()->json([
             'data' => [
