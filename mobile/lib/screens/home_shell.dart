@@ -7,6 +7,7 @@ import '../providers/cart_provider.dart';
 import '../services/api_service.dart';
 import 'cart_screen.dart';
 import 'catalog_screen.dart';
+import 'order_detail_screen.dart';
 import 'orders_screen.dart';
 import 'profile_screen.dart';
 
@@ -195,7 +196,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         action: SnackBarAction(
           label: 'Lihat',
           textColor: const Color(0xFF1B64F2),
-          onPressed: () => _selectTab(_ordersTab),
+          onPressed: () {
+            if (!mounted) return;
+            _selectTab(_ordersTab);
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => OrderDetailScreen(orderNumber: order.orderNumber),
+              ),
+            );
+          },
         ),
       ),
     );
