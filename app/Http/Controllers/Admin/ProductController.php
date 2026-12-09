@@ -7,14 +7,18 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ProductRequest;
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\WebServiceClient;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ProductController extends Controller
 {
+    public function __construct(private readonly WebServiceClient $webService) {}
+
     // Generate kode SKU otomatis berdasarkan tipe produk (misal HW-001, SW-001, JASA-001)
     public function generateSku(Request $request): JsonResponse
     {
@@ -31,6 +35,47 @@ class ProductController extends Controller
     // Tampilkan halaman daftar produk di Web Admin beserta fitur cari & filter kategori
     public function index(Request $request): View
     {
+        if ($this->webService->isRemoteEnabled()) {
+            $productsRes = $this->webService->get('/admin/products', $request->only(['search', 'category', 'page']));
+            $categoriesRes = $this->webService->get('/admin/categories');
+
+            if ($productsRes->successful()) {
+                $items = collect($productsRes->json('data', []))->map(function (array $item): Product {
+                    $catData = $item['category'] ?? null;
+                    unset($item['category']);
+                    $product = (new Product)->forceFill($item);
+                    $product->exists = true;
+                    if (is_array($catData)) {
+                        $cat = (new Category)->forceFill($catData);
+                        $cat->exists = true;
+                        $product->setRelation('category', $cat);
+                    }
+
+                    return $product;
+                });
+
+                $paginator = (new LengthAwarePaginator(
+                    $items,
+                    (int) $productsRes->json('total', $items->count()),
+                    15,
+                    max(1, $request->integer('page', 1)),
+                    ['path' => $request->url(), 'query' => $request->query()],
+                ));
+
+                $categories = collect($categoriesRes->json('data', []))->map(function (array $item): Category {
+                    $cat = (new Category)->forceFill($item);
+                    $cat->exists = true;
+
+                    return $cat;
+                });
+
+                return view('admin.products.index', [
+                    'products' => $paginator,
+                    'categories' => $categories,
+                ]);
+            }
+        }
+
         $products = Product::query()
             ->with('category')
             ->when($request->filled('search'), function ($query) use ($request): void {

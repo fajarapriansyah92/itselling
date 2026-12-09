@@ -309,19 +309,14 @@ class AdminWebServiceController extends Controller
 
     public function updateOrder(UpdateOrderStatusRequest $request, Order $order, OrderService $orderService): JsonResponse
     {
-        $validated = $request->validated();
-        $targetStatus = OrderStatus::from($validated['status']);
-
-        $orderService->transitionStatus(
-            order: $order,
-            targetStatus: $targetStatus,
-            adminNote: $validated['admin_note'] ?? null,
-            courierName: $validated['courier_name'] ?? null,
-            trackingNumber: $validated['tracking_number'] ?? null,
+        $orderService->changeStatus(
+            $order,
+            $request->enum('status', OrderStatus::class),
+            $request->filled('tracking_number') ? $request->string('tracking_number')->toString() : null,
         );
 
         return response()->json([
-            'message' => 'Status pesanan berhasil diperbarui.',
+            'message' => "Status pesanan diubah menjadi \"{$order->status->label()}\".",
             'data' => $order->fresh(['user', 'items']),
         ]);
     }
