@@ -197,15 +197,11 @@ class _MidtransPaymentCardState extends State<MidtransPaymentCard> {
   }
 
   Future<void> _openPaymentWeb() async {
-    if (_snapRedirectUrl == null || _snapRedirectUrl!.isEmpty) {
-      await _generateSnapToken();
-    }
+    final copyText = _vaNumber ?? widget.order.orderNumber;
+    await Clipboard.setData(ClipboardData(text: copyText));
 
     final baseUrl = ApiClient.instance.baseUrl.replaceAll(RegExp(r'/+$'), '');
-    final targetUrl = (_snapRedirectUrl != null && _snapRedirectUrl!.isNotEmpty)
-        ? _snapRedirectUrl!
-        : '$baseUrl/pay/${widget.order.orderNumber}';
-    final uri = Uri.parse(targetUrl);
+    final uri = Uri.parse('$baseUrl/pay/${widget.order.orderNumber}');
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -217,14 +213,16 @@ class _MidtransPaymentCardState extends State<MidtransPaymentCard> {
             borderRadius: BorderRadius.circular(14),
             side: const BorderSide(color: Color(0xFFBFDBFE), width: 1.2),
           ),
-          content: const Row(
+          content: Row(
             children: [
-              Icon(Icons.open_in_browser_rounded, color: _primaryBlue, size: 20),
-              SizedBox(width: 10),
+              const Icon(Icons.open_in_browser_rounded, color: _primaryBlue, size: 20),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Membuka halaman pembayaran resmi Midtrans Snap...',
-                  style: TextStyle(color: _textDark, fontWeight: FontWeight.w700, fontSize: 13),
+                  _vaNumber != null
+                      ? 'Nomor VA ($copyText) otomatis disalin! Membuka halaman pembayaran di Chrome...'
+                      : 'Membuka halaman pembayaran di Chrome...',
+                  style: const TextStyle(color: _textDark, fontWeight: FontWeight.w700, fontSize: 13),
                 ),
               ),
             ],
