@@ -8,7 +8,6 @@ import '../screens/login_screen.dart';
 import '../screens/orders_screen.dart';
 import '../screens/register_screen.dart';
 import '../screens/user_chat_list_screen.dart';
-import 'server_settings_dialog.dart';
 
 class ProfileQuickSheet extends StatelessWidget {
   const ProfileQuickSheet({super.key});
@@ -324,18 +323,6 @@ class ProfileQuickSheet extends StatelessWidget {
               const SizedBox(height: 8),
               _buildMenuItem(
                 context,
-                icon: Icons.dns_outlined,
-                iconColor: const Color(0xFFD97706),
-                title: 'Status Server & Gateway API',
-                subtitle: 'Uji latensi koneksi & konfigurasi host',
-                onTap: () {
-                  Navigator.of(context).pop();
-                  ServerSettingsDialog.show(context);
-                },
-              ),
-              const SizedBox(height: 8),
-              _buildMenuItem(
-                context,
                 icon: Icons.headset_mic_outlined,
                 iconColor: const Color(0xFF7C3AED),
                 title: 'Layanan Bantuan IT Support',
@@ -383,18 +370,6 @@ class ProfileQuickSheet extends StatelessWidget {
                   Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const RegisterScreen()),
                   );
-                },
-              ),
-              const SizedBox(height: 8),
-              _buildMenuItem(
-                context,
-                icon: Icons.dns_outlined,
-                iconColor: const Color(0xFFD97706),
-                title: 'Status Server & Gateway API',
-                subtitle: 'Uji latensi koneksi & konfigurasi host',
-                onTap: () {
-                  Navigator.of(context).pop();
-                  ServerSettingsDialog.show(context);
                 },
               ),
             ],

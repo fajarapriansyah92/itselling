@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../core/api_client.dart';
 import '../core/app_config.dart';
 import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
-import '../widgets/server_settings_dialog.dart';
 import 'edit_profile_screen.dart';
 import 'user_chat_list_screen.dart';
 
@@ -420,21 +418,6 @@ class ProfileScreen extends StatelessWidget {
                   title: const Text('Bantuan & Hubungi Kami', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: _textDark)),
                   trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF9CA3AF)),
                   onTap: () => _showHelpDialog(context),
-                ),
-                const Divider(height: 1, indent: 64, color: _borderLight),
-                ListTile(
-                  leading: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.dns_outlined, color: _primaryBlue, size: 20),
-                  ),
-                  title: const Text('Pengaturan Alamat Server', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: _textDark)),
-                  subtitle: Text(ApiClient.instance.baseUrl, style: const TextStyle(fontSize: 12, color: _textMuted)),
-                  trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF9CA3AF)),
-                  onTap: () => ServerSettingsDialog.show(context),
                 ),
                 const Divider(height: 1, indent: 64, color: _borderLight),
                 ListTile(
