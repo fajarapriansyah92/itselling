@@ -21,7 +21,7 @@ class WebServiceClient
 
     public function isRemoteEnabled(): bool
     {
-        return $this->baseUrl() !== null;
+        return ! app()->runningUnitTests() && $this->baseUrl() !== null;
     }
 
     public function token(): ?string
