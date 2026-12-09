@@ -7,8 +7,11 @@ import 'core/app_config.dart';
 import 'core/app_theme.dart';
 import 'providers/auth_provider.dart';
 import 'providers/cart_provider.dart';
+import 'providers/notification_provider.dart';
+import 'providers/wishlist_provider.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
+import 'screens/splash_screen.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
@@ -33,6 +36,8 @@ class ItSellingApp extends StatelessWidget {
           )..restoreSession(),
         ),
         ChangeNotifierProvider(create: (_) => CartProvider()),
+        ChangeNotifierProvider(create: (_) => WishlistProvider()..load()),
+        ChangeNotifierProvider(create: (_) => NotificationProvider()..load()),
       ],
       child: MaterialApp(
         title: AppConfig.appName,
@@ -41,7 +46,7 @@ class ItSellingApp extends StatelessWidget {
         theme: AppTheme.darkEnterprise,
         darkTheme: AppTheme.darkEnterprise,
         themeMode: ThemeMode.dark,
-        home: const AuthGate(),
+        home: const SplashScreen(nextScreen: AuthGate()),
       ),
     );
   }

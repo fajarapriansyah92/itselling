@@ -8,14 +8,18 @@ import '../core/formatters.dart';
 import '../models/models.dart';
 import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
+import '../providers/notification_provider.dart';
+import '../providers/wishlist_provider.dart';
 import '../services/api_service.dart';
 import '../widgets/error_banner.dart';
 import '../widgets/notifications_sheet.dart';
 import '../widgets/product_image.dart';
 import '../widgets/profile_quick_sheet.dart';
 import 'cart_screen.dart';
+import 'notifications_screen.dart';
 import 'product_detail_screen.dart';
 import 'user_chat_list_screen.dart';
+import 'wishlist_screen.dart';
 
 enum MainFilterType { all, product, service }
 
@@ -393,35 +397,14 @@ class _CatalogScreenState extends State<CatalogScreen> {
           titleSpacing: 14,
           title: Row(
             children: [
-              // Website Brand Logo Circle (White/Blue DSC Badge)
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFF1B64F2), Color(0xFF5B9DFA)],
-                  ),
-                  borderRadius: BorderRadius.circular(11),
-                  boxShadow: [
-                    BoxShadow(
-                      color: _primaryBlue.withValues(alpha: 0.25),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: const Center(
-                  child: Text(
-                    'DSC',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 12,
-                      letterSpacing: -0.4,
-                    ),
-                  ),
+              // Brand Logo DSC
+              ClipRRect(
+                borderRadius: BorderRadius.circular(11),
+                child: Image.asset(
+                  'assets/images/dsc_logo.png',
+                  width: 38,
+                  height: 38,
+                  fit: BoxFit.cover,
                 ),
               ),
               const SizedBox(width: 10),
@@ -457,6 +440,40 @@ class _CatalogScreenState extends State<CatalogScreen> {
             ],
           ),
           actions: [
+            // Wishlist Button
+            Consumer<WishlistProvider>(
+              builder: (context, wishlist, _) => IconButton(
+                tooltip: 'Produk Favorit',
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const WishlistScreen()),
+                  );
+                },
+                icon: Badge(
+                  isLabelVisible: wishlist.count > 0,
+                  backgroundColor: const Color(0xFFEF4444),
+                  label: Text('${wishlist.count}', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
+                  child: const Icon(Icons.favorite_outline_rounded, color: _textDark, size: 22),
+                ),
+              ),
+            ),
+            // Notification Bell Button
+            Consumer<NotificationProvider>(
+              builder: (context, notifProvider, _) => IconButton(
+                tooltip: 'Notifikasi Pesanan',
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
+                  );
+                },
+                icon: Badge(
+                  isLabelVisible: notifProvider.unreadCount > 0,
+                  backgroundColor: _primaryBlue,
+                  label: Text('${notifProvider.unreadCount}', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
+                  child: const Icon(Icons.notifications_outlined, color: _textDark, size: 22),
+                ),
+              ),
+            ),
             // User Avatar with green online indicator ring
             GestureDetector(
               onTap: () => ProfileQuickSheet.show(context),
@@ -1348,6 +1365,38 @@ class EnterpriseProductCard extends StatelessWidget {
                     fit: StackFit.expand,
                     children: [
                       ProductImage(product: product, iconSize: 34),
+                      Positioned(
+                        top: 8,
+                        right: 8,
+                        child: Consumer<WishlistProvider>(
+                          builder: (context, wishlist, _) {
+                            final saved = wishlist.isWishlisted(product.id);
+                            return GestureDetector(
+                              onTap: () => wishlist.toggle(product),
+                              child: Container(
+                                width: 30,
+                                height: 30,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.92),
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.08),
+                                      blurRadius: 6,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Icon(
+                                  saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                  size: 16,
+                                  color: saved ? const Color(0xFFEF4444) : const Color(0xFF6B7280),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
                       Positioned(
                         top: 8,
                         left: 8,

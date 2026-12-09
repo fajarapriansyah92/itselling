@@ -7,6 +7,7 @@ import '../core/api_client.dart';
 import '../core/formatters.dart';
 import '../models/models.dart';
 import '../providers/cart_provider.dart';
+import '../providers/wishlist_provider.dart';
 import '../services/api_service.dart';
 import '../widgets/product_image.dart';
 import 'cart_screen.dart';
@@ -569,6 +570,33 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ),
         iconTheme: const IconThemeData(color: _textDark),
         actions: [
+          Consumer<WishlistProvider>(
+            builder: (context, wishlist, _) {
+              final saved = wishlist.isWishlisted(_product.id);
+              return IconButton(
+                tooltip: saved ? 'Hapus dari Favorit' : 'Simpan ke Favorit',
+                icon: Icon(
+                  saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                  color: saved ? const Color(0xFFEF4444) : _textDark,
+                ),
+                onPressed: () async {
+                  final added = await wishlist.toggle(_product);
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      behavior: SnackBarBehavior.floating,
+                      duration: const Duration(seconds: 2),
+                      backgroundColor: added ? _primaryBlue : _textDark,
+                      content: Text(
+                        added ? 'Ditambahkan ke Produk Favorit' : 'Dihapus dari Produk Favorit',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
           IconButton(
             tooltip: 'Tanya Produk / Chat',
             icon: const Icon(Icons.chat_outlined, color: _primaryBlue),

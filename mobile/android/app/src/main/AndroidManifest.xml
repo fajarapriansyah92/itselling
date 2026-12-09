@@ -4,7 +4,7 @@
 
     <!-- usesCleartextTraffic mengizinkan akses server lokal via http:// (tanpa https). -->
     <application
-        android:label="IT Selling"
+        android:label="Digital Solusi Cerdas"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true">

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../models/models.dart';
 import '../providers/cart_provider.dart';
+import '../providers/notification_provider.dart';
 import '../services/api_service.dart';
 import 'cart_screen.dart';
 import 'catalog_screen.dart';
@@ -141,6 +142,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     };
 
     final messenger = ScaffoldMessenger.of(context);
+    context.read<NotificationProvider>().addOrderStatusNotification(
+          orderNumber: order.orderNumber,
+          status: order.status,
+          title: title,
+          message: message,
+        );
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(

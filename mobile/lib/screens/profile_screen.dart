@@ -4,8 +4,12 @@ import 'package:provider/provider.dart';
 import '../core/app_config.dart';
 import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
+import '../providers/notification_provider.dart';
+import '../providers/wishlist_provider.dart';
 import 'edit_profile_screen.dart';
+import 'notifications_screen.dart';
 import 'user_chat_list_screen.dart';
+import 'wishlist_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -389,6 +393,48 @@ class ProfileScreen extends StatelessWidget {
                   title: const Text('Ubah Profil Diri', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: _textDark)),
                   trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF9CA3AF)),
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EditProfileScreen())),
+                ),
+                const Divider(height: 1, indent: 64, color: _borderLight),
+                Consumer<WishlistProvider>(
+                  builder: (context, wishlist, _) => ListTile(
+                    leading: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF2F2),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.favorite_rounded, color: Color(0xFFEF4444), size: 20),
+                    ),
+                    title: const Text('Produk Favorit (Wishlist)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: _textDark)),
+                    subtitle: Text(
+                      wishlist.count > 0 ? '${wishlist.count} produk tersimpan' : 'Belum ada produk favorit',
+                      style: const TextStyle(fontSize: 12, color: _textMuted),
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF9CA3AF)),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WishlistScreen())),
+                  ),
+                ),
+                const Divider(height: 1, indent: 64, color: _borderLight),
+                Consumer<NotificationProvider>(
+                  builder: (context, notifProvider, _) => ListTile(
+                    leading: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFF6FF),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.notifications_outlined, color: _primaryBlue, size: 20),
+                    ),
+                    title: const Text('Riwayat Notifikasi', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: _textDark)),
+                    subtitle: Text(
+                      notifProvider.unreadCount > 0
+                          ? '${notifProvider.unreadCount} notifikasi belum dibaca'
+                          : 'Pembaruan status pesanan Anda',
+                      style: const TextStyle(fontSize: 12, color: _textMuted),
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF9CA3AF)),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),
+                  ),
                 ),
                 const Divider(height: 1, indent: 64, color: _borderLight),
                 ListTile(

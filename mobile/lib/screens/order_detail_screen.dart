@@ -8,6 +8,7 @@ import '../widgets/error_banner.dart';
 import '../widgets/midtrans_payment_card.dart';
 import '../widgets/status_chip.dart';
 import 'order_chat_screen.dart';
+import 'order_invoice_screen.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   const OrderDetailScreen({super.key, required this.orderNumber, this.justPlaced = false});
@@ -593,6 +594,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         ),
         iconTheme: const IconThemeData(color: _textDark),
         actions: [
+          if (order != null)
+            IconButton(
+              tooltip: 'Lihat Struk / Invoice',
+              icon: const Icon(Icons.receipt_long_rounded, color: _primaryBlue),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => OrderInvoiceScreen(order: order),
+                  ),
+                );
+              },
+            ),
           IconButton(
             tooltip: 'Chat Admin / Teknisi',
             icon: const Icon(Icons.forum_outlined, color: _primaryBlue),
