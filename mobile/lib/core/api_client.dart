@@ -43,6 +43,7 @@ class ApiClient {
     _prefs = await SharedPreferences.getInstance();
     final savedUrl = _prefs.getString(_baseUrlKey);
     if (savedUrl == null ||
+        savedUrl == 'http://itselling.my.id' ||
         savedUrl.contains('10.0.2.2') ||
         savedUrl.contains('localhost') ||
         savedUrl.contains('127.0.0.1')) {
