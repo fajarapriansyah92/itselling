@@ -9,14 +9,60 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\WebServiceClient;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
+    public function __construct(private readonly WebServiceClient $webService) {}
+
     public function __invoke(): View
     {
+        if ($this->webService->isRemoteEnabled()) {
+            $response = $this->webService->get('/admin/dashboard');
+            if ($response->successful()) {
+                $data = $response->json('data', []);
+
+                $lowStockProducts = collect($data['low_stock_products'] ?? [])->map(function (array $item): Product {
+                    $product = (new Product)->forceFill($item);
+                    $product->exists = true;
+
+                    return $product;
+                });
+
+                $latestOrders = collect($data['latest_orders'] ?? [])->map(function (array $item): Order {
+                    $userData = $item['user'] ?? null;
+                    unset($item['user']);
+                    $order = (new Order)->forceFill($item);
+                    $order->exists = true;
+                    if (is_array($userData)) {
+                        $user = (new User)->forceFill($userData);
+                        $user->exists = true;
+                        $order->setRelation('user', $user);
+                    }
+
+                    return $order;
+                });
+
+                $topProducts = collect($data['top_products'] ?? [])->map(fn (array $item): object => (object) $item);
+
+                return view('admin.dashboard', [
+                    'revenueThisMonth' => $data['revenue_this_month'] ?? 0,
+                    'revenueTotal' => $data['revenue_total'] ?? 0,
+                    'pendingOrderCount' => $data['pending_order_count'] ?? 0,
+                    'inProgressOrderCount' => $data['in_progress_order_count'] ?? 0,
+                    'customerCount' => $data['customer_count'] ?? 0,
+                    'activeProductCount' => $data['active_product_count'] ?? 0,
+                    'monthlyRevenue' => collect($data['monthly_revenue'] ?? []),
+                    'topProducts' => $topProducts,
+                    'lowStockProducts' => $lowStockProducts,
+                    'latestOrders' => $latestOrders,
+                ]);
+            }
+        }
+
         return view('admin.dashboard', [
             'revenueThisMonth' => Order::revenue()->where('created_at', '>=', now()->startOfMonth())->sum('total'),
             'revenueTotal' => Order::revenue()->sum('total'),

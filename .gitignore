@@ -13,6 +13,10 @@
 /.phpunit.cache
 /.vscode
 /.zed
+/.postman
+/cpanel-database.sql
+/itselling-cpanel-deploy.zip
+/itselling-online.apk
 /auth.json
 /node_modules
 /public/fonts-manifest.dev.json

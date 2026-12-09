@@ -41,7 +41,16 @@ class ApiClient {
 
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
-    _baseUrl = _prefs.getString(_baseUrlKey) ?? AppConfig.defaultBaseUrl;
+    final savedUrl = _prefs.getString(_baseUrlKey);
+    if (savedUrl == null ||
+        savedUrl.contains('10.0.2.2') ||
+        savedUrl.contains('localhost') ||
+        savedUrl.contains('127.0.0.1')) {
+      _baseUrl = AppConfig.defaultBaseUrl;
+      await _prefs.setString(_baseUrlKey, _baseUrl);
+    } else {
+      _baseUrl = savedUrl;
+    }
     _token = _prefs.getString(_tokenKey);
   }
 

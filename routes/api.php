@@ -105,21 +105,30 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         ]);
     })->name('cart.sync');
 
-    // Endpoint RESTful Web Service untuk Platform ke-2: Web Control Panel (Admin)
-    Route::prefix('admin')->name('admin.')->group(function (): void {
+    // Endpoint RESTful Web Service untuk Platform ke-2: Web Control Panel (Admin — Wajib JWT Admin)
+    Route::prefix('admin')->name('admin.')->middleware(['auth:api,sanctum', 'admin'])->group(function (): void {
         Route::get('/dashboard', [AdminWebServiceController::class, 'dashboard'])->name('dashboard');
         Route::get('/products', [AdminWebServiceController::class, 'products'])->name('products');
+        Route::post('/products', [AdminWebServiceController::class, 'storeProduct'])->name('products.store');
+        Route::put('/products/{product}', [AdminWebServiceController::class, 'updateProduct'])->name('products.update');
+        Route::delete('/products/{product}', [AdminWebServiceController::class, 'destroyProduct'])->name('products.destroy');
         Route::get('/categories', [AdminWebServiceController::class, 'categories'])->name('categories');
+        Route::post('/categories', [AdminWebServiceController::class, 'storeCategory'])->name('categories.store');
+        Route::put('/categories/{category}', [AdminWebServiceController::class, 'updateCategory'])->name('categories.update');
+        Route::delete('/categories/{category}', [AdminWebServiceController::class, 'destroyCategory'])->name('categories.destroy');
         Route::get('/orders', [AdminWebServiceController::class, 'orders'])->name('orders');
+        Route::put('/orders/{order}', [AdminWebServiceController::class, 'updateOrder'])->name('orders.update');
         Route::get('/customers', [AdminWebServiceController::class, 'customers'])->name('customers');
         Route::get('/chats', [AdminWebServiceController::class, 'chats'])->name('chats');
         Route::get('/reviews', [AdminWebServiceController::class, 'reviews'])->name('reviews');
         Route::get('/reports/sales', [AdminWebServiceController::class, 'salesReport'])->name('reports.sales');
     });
 
-    // Endpoint yang wajib pakai Bearer Token (pelanggan harus sudah login di aplikasi Flutter)
-    Route::middleware('auth:sanctum')->group(function (): void {
-        // Logout & kelola profil user
+    // Endpoint yang wajib pakai JWT Bearer Token (pelanggan / admin harus sudah login)
+    Route::middleware('auth:api,sanctum')->group(function (): void {
+        // Cek user JWT, refresh JWT, logout & kelola profil user
+        Route::get('/auth/me', [AuthController::class, 'me'])->name('auth.me');
+        Route::post('/auth/refresh', [AuthController::class, 'refresh'])->name('auth.refresh');
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
         Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');

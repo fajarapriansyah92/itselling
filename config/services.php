@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'web_service' => [
+        'url' => env('WEB_SERVICE_URL'),
+    ],
+
 ];

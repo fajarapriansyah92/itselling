@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use PHPOpenSourceSaver\JWTAuth\JWTGuard;
 
 class AuthController extends Controller
 {
@@ -41,21 +42,55 @@ class AuthController extends Controller
         return $this->tokenResponse($user, $request->validated('device_name'), 'Login berhasil.');
     }
 
-    // Hapus token Sanctum yang sedang dipakai saat user klik tombol logout
+    // Mengembalikan profil user yang sedang login berdasarkan JWT Token
+    public function me(Request $request): JsonResponse
+    {
+        return response()->json([
+            'user' => new UserResource($request->user()),
+        ]);
+    }
+
+    // Memperbarui JWT Token sebelum kedaluwarsa
+    public function refresh(): JsonResponse
+    {
+        /** @var JWTGuard $guard */
+        $guard = auth('api');
+        $newToken = $guard->refresh();
+
+        return response()->json([
+            'message' => 'Token JWT berhasil diperbarui.',
+            'token' => $newToken,
+            'access_token' => $newToken,
+            'token_type' => 'Bearer',
+            'expires_in' => $guard->factory()->getTTL() * 60,
+        ]);
+    }
+
+    // Invalidate JWT Token (atau hapus token Sanctum) saat user klik tombol logout
     public function logout(Request $request): JsonResponse
     {
-        $request->user()->currentAccessToken()->delete();
+        if (auth('api')->check()) {
+            auth('api')->logout();
+        } elseif ($request->user()?->currentAccessToken() !== null) {
+            $request->user()->currentAccessToken()->delete();
+        }
 
         return response()->json(['message' => 'Logout berhasil.']);
     }
 
-    // Helper untuk membungkus response JSON berisi Bearer Token dan data profil user
+    // Helper untuk membungkus response JSON berisi JWT Bearer Token dan data profil user
     private function tokenResponse(User $user, string $deviceName, string $message, int $status = 200): JsonResponse
     {
+        /** @var JWTGuard $guard */
+        $guard = auth('api');
+        $jwtToken = $guard->claims(['device' => $deviceName])->login($user);
+
         return response()->json([
             'message' => $message,
-            'token' => $user->createToken($deviceName)->plainTextToken,
+            'token' => $jwtToken,
+            'access_token' => $jwtToken,
             'token_type' => 'Bearer',
+            'expires_in' => $guard->factory()->getTTL() * 60,
             'user' => new UserResource($user),
         ], $status);
     }

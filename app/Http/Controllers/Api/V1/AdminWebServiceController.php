@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\OrderStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\CategoryRequest;
+use App\Http\Requests\Admin\ProductRequest;
+use App\Http\Requests\Admin\UpdateOrderStatusRequest;
 use App\Models\AdminNotification;
 use App\Models\Category;
 use App\Models\Order;
@@ -15,16 +18,36 @@ use App\Models\ProductInquiry;
 use App\Models\ProductInquiryMessage;
 use App\Models\ProductReview;
 use App\Models\User;
+use App\Services\OrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 class AdminWebServiceController extends Controller
 {
     /**
-     * Ringkasan KPI Dashboard Web Admin via RESTful Web Service.
+     * Ringkasan KPI & Grafik Dashboard Web Admin via RESTful Web Service.
      */
     public function dashboard(): JsonResponse
     {
+        $start = now()->subMonths(5)->startOfMonth();
+
+        $totals = Order::revenue()
+            ->where('created_at', '>=', $start)
+            ->get(['total', 'created_at'])
+            ->groupBy(fn (Order $order): string => $order->created_at->format('Y-m'))
+            ->map(fn (Collection $orders): float => (float) $orders->sum('total'));
+
+        $monthlyRevenue = collect(range(0, 5))->map(function (int $offset) use ($start, $totals): array {
+            $month = Carbon::parse($start)->addMonths($offset);
+
+            return [
+                'label' => $month->translatedFormat('M Y'),
+                'total' => $totals->get($month->format('Y-m'), 0.0),
+            ];
+        })->values();
+
         return response()->json([
             'service' => 'IT Selling RESTful Web Service',
             'platform' => 'Web Control Panel (Admin)',
@@ -38,6 +61,21 @@ class AdminWebServiceController extends Controller
                 'unread_notifications' => AdminNotification::whereNull('read_at')->count(),
                 'unread_chats' => OrderMessage::where('sender_type', 'customer')->whereNull('read_at')->count()
                     + ProductInquiryMessage::where('sender_type', 'customer')->whereNull('read_at')->count(),
+                'monthly_revenue' => $monthlyRevenue,
+                'top_products' => OrderItem::query()
+                    ->whereHas('order', fn ($query) => $query->revenue())
+                    ->selectRaw('product_id, product_name, SUM(quantity) as quantity_sold, SUM(subtotal) as revenue')
+                    ->groupBy('product_id', 'product_name')
+                    ->orderByDesc('revenue')
+                    ->limit(5)
+                    ->get(),
+                'low_stock_products' => Product::active()
+                    ->whereNotNull('stock')
+                    ->where('stock', '<=', 5)
+                    ->orderBy('stock')
+                    ->limit(5)
+                    ->get(),
+                'latest_orders' => Order::with('user')->latest()->limit(8)->get(),
             ],
         ]);
     }
@@ -166,6 +204,125 @@ class AdminWebServiceController extends Controller
                 'revenue_total' => (int) Order::revenue()->sum('total'),
                 'items_sold_total' => (int) OrderItem::whereHas('order', fn ($q) => $q->revenue())->sum('quantity'),
             ],
+        ]);
+    }
+
+    public function storeCategory(CategoryRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
+
+        if (isset($validated['categories']) && is_array($validated['categories'])) {
+            $created = [];
+            foreach ($validated['categories'] as $item) {
+                $created[] = Category::create($item);
+            }
+
+            return response()->json([
+                'message' => count($created).' kategori berhasil ditambahkan sekaligus.',
+                'data' => $created,
+            ], 201);
+        }
+
+        $category = Category::create($validated);
+
+        return response()->json([
+            'message' => 'Kategori berhasil ditambahkan.',
+            'data' => $category,
+        ], 201);
+    }
+
+    public function updateCategory(CategoryRequest $request, Category $category): JsonResponse
+    {
+        $category->update($request->validated());
+
+        return response()->json([
+            'message' => 'Kategori berhasil diperbarui.',
+            'data' => $category->fresh(),
+        ]);
+    }
+
+    public function destroyCategory(Category $category): JsonResponse
+    {
+        if ($category->products()->exists()) {
+            return response()->json([
+                'message' => 'Kategori masih memiliki produk sehingga tidak dapat dihapus.',
+            ], 422);
+        }
+
+        $category->delete();
+
+        return response()->json([
+            'message' => 'Kategori berhasil dihapus.',
+        ]);
+    }
+
+    public function storeProduct(ProductRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+        $data['type'] = Product::inferTypeFromCategory(
+            isset($data['category_id']) ? (int) $data['category_id'] : null,
+            $data['unit'] ?? null,
+        )->value;
+        $data['unit'] = filled($data['unit'] ?? null) ? trim((string) $data['unit']) : ($data['type'] === 'service' ? 'paket' : 'unit');
+        $data['is_active'] = $request->boolean('is_active', true);
+
+        $product = Product::create($data);
+
+        return response()->json([
+            'message' => 'Produk berhasil ditambahkan.',
+            'data' => $product->load('category'),
+        ], 201);
+    }
+
+    public function updateProduct(ProductRequest $request, Product $product): JsonResponse
+    {
+        $data = $request->validated();
+        $data['type'] = Product::inferTypeFromCategory(
+            isset($data['category_id']) ? (int) $data['category_id'] : null,
+            $data['unit'] ?? null,
+        )->value;
+        $data['unit'] = filled($data['unit'] ?? null) ? trim((string) $data['unit']) : ($data['type'] === 'service' ? 'paket' : 'unit');
+        $data['is_active'] = $request->boolean('is_active', true);
+
+        $product->update($data);
+
+        return response()->json([
+            'message' => 'Produk berhasil diperbarui.',
+            'data' => $product->fresh('category'),
+        ]);
+    }
+
+    public function destroyProduct(Product $product): JsonResponse
+    {
+        if ($product->orderItems()->exists()) {
+            return response()->json([
+                'message' => 'Produk sudah memiliki riwayat transaksi sehingga tidak dapat dihapus.',
+            ], 422);
+        }
+
+        $product->delete();
+
+        return response()->json([
+            'message' => 'Produk berhasil dihapus.',
+        ]);
+    }
+
+    public function updateOrder(UpdateOrderStatusRequest $request, Order $order, OrderService $orderService): JsonResponse
+    {
+        $validated = $request->validated();
+        $targetStatus = OrderStatus::from($validated['status']);
+
+        $orderService->transitionStatus(
+            order: $order,
+            targetStatus: $targetStatus,
+            adminNote: $validated['admin_note'] ?? null,
+            courierName: $validated['courier_name'] ?? null,
+            trackingNumber: $validated['tracking_number'] ?? null,
+        );
+
+        return response()->json([
+            'message' => 'Status pesanan berhasil diperbarui.',
+            'data' => $order->fresh(['user', 'items']),
         ]);
     }
 }

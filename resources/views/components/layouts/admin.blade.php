@@ -665,15 +665,20 @@
                 }
 
                 try {
+                    const jwtToken = @json(session('api_jwt_token'));
+                    const headers = {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-Client-Platform': 'Web Control Panel (Admin)'
+                    };
+                    if (jwtToken) {
+                        headers['Authorization'] = 'Bearer ' + jwtToken;
+                    }
+                    const apiBase = @json(rtrim((string) config('services.web_service.url', ''), '/'));
+                    const targetUrl = apiBase ? (apiBase + apiEndpoint) : apiEndpoint;
                     const start = performance.now();
-                    console.info(`🌐 [HTTP REQUEST] ---> GET ${window.location.origin}${apiEndpoint} | Platform: Web Control Panel (Admin)`);
-                    const res = await fetch(apiEndpoint, {
-                        headers: {
-                            'Accept': 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'X-Client-Platform': 'Web Control Panel (Admin)'
-                        }
-                    });
+                    console.info(`🌐 [HTTP REQUEST] ---> GET ${apiBase ? targetUrl : (window.location.origin + apiEndpoint)} | Platform: Web Control Panel (Admin)`);
+                    const res = await fetch(targetUrl, { headers });
                     const elapsed = Math.round(performance.now() - start);
                     const text = await res.clone().text();
                     console.info(`✅ [HTTP RESPONSE] <--- ${res.status} (${elapsed}ms) | Data: ${text.length} bytes | ${apiEndpoint}`);
