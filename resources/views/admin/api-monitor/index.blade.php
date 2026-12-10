@@ -82,19 +82,9 @@
                     <h2 class="text-sm font-extrabold text-slate-900">Diagram Alur Arsitektur Multi-Platform RESTful Web Service</h2>
                     <p class="text-xs text-slate-400">Satu Web Service terpusat melayani 2 Platform sekaligus: Aplikasi Mobile (Flutter Android) & Web Control Panel (Admin)</p>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-bold text-emerald-700">
-                        MULTI-PLATFORM REST API: ACTIVE
-                    </span>
-                    <a href="{{ route('api.docs') }}" target="_blank"
-                       style="color: #FFFFFF !important;"
-                       class="inline-flex items-center gap-1.5 rounded-xl bg-[#1B64F2] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-blue-700 transition">
-                        <svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                        </svg>
-                        <span>Dokumentasi API (Swagger) &nearr;</span>
-                    </a>
-                </div>
+                <span class="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] font-bold text-emerald-700">
+                    MULTI-PLATFORM REST API: ACTIVE
+                </span>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">

@@ -10,7 +10,6 @@ use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\SalesReportController;
-use App\Http\Controllers\ApiDocsController;
 use App\Http\Controllers\AuthenticatedSessionController;
 use App\Http\Controllers\PaymentWebController;
 use App\Http\Middleware\LogApiRequests;
@@ -73,10 +72,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', LogApiReque
 // Halaman Pembayaran / Gateway Web untuk Penguji & Pelanggan
 Route::get('/pay/{order:order_number}', [PaymentWebController::class, 'show'])->name('payment.web');
 Route::post('/pay/{order:order_number}', [PaymentWebController::class, 'pay'])->name('payment.web.pay');
-
-// Dokumentasi Interaktif RESTful Web Service (Swagger / OpenAPI 3.0)
-Route::get('/api-docs', [ApiDocsController::class, 'index'])->name('api.docs');
-Route::get('/api-docs/openapi.json', [ApiDocsController::class, 'spec'])->name('api.docs.spec');
 
 // Fallback route to serve uploaded public storage assets if web server / symlink fails
 Route::get('/storage/{path}', function (string $path) {
