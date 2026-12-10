@@ -228,6 +228,8 @@ class Order {
     required this.status,
     required this.statusLabel,
     required this.total,
+    this.voucherCode,
+    this.discountAmount = 0,
     required this.recipientName,
     required this.recipientPhone,
     required this.shippingAddress,
@@ -259,6 +261,9 @@ class Order {
             ? 'Pembayaran Berhasil'
             : (json['status_label'] as String? ?? ''),
         total: (json['total'] as num).toDouble(),
+        // Kode voucher & nominal diskon yang dipakai saat checkout (opsional)
+        voucherCode: json['voucher_code'] as String?,
+        discountAmount: (json['discount_amount'] as num?)?.toDouble() ?? 0.0,
         recipientName: json['recipient_name'] as String,
         recipientPhone: json['recipient_phone'] as String,
         shippingAddress: json['shipping_address'] as String,
@@ -300,6 +305,8 @@ class Order {
   final String? qrCodeUrl;
   final String statusLabel;
   final double total;
+  final String? voucherCode;
+  final double discountAmount;
   final String recipientName;
   final String recipientPhone;
   final String shippingAddress;
@@ -435,3 +442,59 @@ class InquiryLatestMessage {
   final String createdAt;
 }
 
+
+/// Model Voucher Promo yang diterima dari Web Service (/api/v1/vouchers).
+class Voucher {
+  const Voucher({
+    required this.id,
+    required this.code,
+    required this.name,
+    required this.discountPercent,
+    required this.minOrder,
+    required this.isPersonal,
+    required this.remainingQuota,
+    this.maxDiscount,
+    this.expiresAt,
+  });
+
+  factory Voucher.fromJson(Map<String, dynamic> json) => Voucher(
+        id: (json['id'] as num).toInt(),
+        code: (json['code'] as String?) ?? '',
+        name: (json['name'] as String?) ?? '',
+        discountPercent: (json['discount_percent'] as num?)?.toInt() ?? 0,
+        minOrder: (json['min_order'] as num?)?.toDouble() ?? 0,
+        maxDiscount: (json['max_discount'] as num?)?.toDouble(),
+        isPersonal: json['is_personal'] == true,
+        remainingQuota: (json['remaining_quota'] as num?)?.toInt() ?? 0,
+        expiresAt: json['expires_at'] != null ? DateTime.tryParse(json['expires_at'].toString()) : null,
+      );
+
+  final int id;
+  final String code;
+  final String name;
+  final int discountPercent;
+  final double minOrder;
+  final double? maxDiscount;
+  final bool isPersonal;
+  final int remainingQuota;
+  final DateTime? expiresAt;
+}
+
+/// Hasil validasi kode voucher dari server (/api/v1/vouchers/validate).
+class VoucherValidationResult {
+  const VoucherValidationResult({
+    required this.code,
+    required this.name,
+    required this.discountPercent,
+    required this.discountAmount,
+    required this.finalTotal,
+    required this.message,
+  });
+
+  final String code;
+  final String name;
+  final int discountPercent;
+  final double discountAmount;
+  final double finalTotal;
+  final String message;
+}

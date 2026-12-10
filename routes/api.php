@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProductMessageController;
 use App\Http\Controllers\Api\V1\ProductReviewController;
 use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\VoucherController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -132,6 +133,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
         Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+
+        // Voucher Promo: daftar voucher milik user & validasi kode diskon sebelum checkout
+        Route::get('/vouchers', [VoucherController::class, 'index'])->name('vouchers.index');
+        Route::post('/vouchers/validate', [VoucherController::class, 'validateCode'])->name('vouchers.validate');
 
         // Buat pesanan baru, lihat daftar pesanan, pembayaran Midtrans, dan konfirmasi pesanan selesai
         Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');

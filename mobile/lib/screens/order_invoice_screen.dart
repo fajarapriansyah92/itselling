@@ -366,6 +366,24 @@ class _OrderInvoiceScreenState extends State<OrderInvoiceScreen> {
                             child: _DashedDivider(),
                           ),
 
+                          // Tampilkan baris diskon voucher jika pesanan menggunakan kode promo
+                          if (order.discountAmount > 0) ...[
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Diskon Voucher${order.voucherCode != null ? ' (${order.voucherCode})' : ''}',
+                                  style: const TextStyle(color: Color(0xFF059669), fontSize: 12.5, fontWeight: FontWeight.w700),
+                                ),
+                                Text(
+                                  '-${formatRupiah(order.discountAmount)}',
+                                  style: const TextStyle(color: Color(0xFF059669), fontSize: 13, fontWeight: FontWeight.w800),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [

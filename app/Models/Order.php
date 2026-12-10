@@ -19,7 +19,7 @@ class Order extends Model
     use HasFactory;
 
     protected $fillable = [
-        'order_number', 'user_id', 'status', 'total', 'payment_method', 'payment_channel', 'recipient_name', 'recipient_phone',
+        'order_number', 'user_id', 'status', 'total', 'voucher_code', 'discount_amount', 'payment_method', 'payment_channel', 'recipient_name', 'recipient_phone',
         'shipping_address', 'tracking_number', 'notes', 'payment_proof_path', 'paid_at', 'completed_at', 'cancelled_at',
         'snap_token', 'snap_redirect_url', 'va_number', 'payment_bank', 'qr_code_url', 'payment_gateway_payload',
     ];
@@ -33,6 +33,7 @@ class Order extends Model
         return [
             'status' => OrderStatus::class,
             'total' => 'decimal:2',
+            'discount_amount' => 'decimal:2',
             'paid_at' => 'datetime',
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',

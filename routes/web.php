@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\SalesReportController;
+use App\Http\Controllers\Admin\VoucherController;
 use App\Http\Controllers\AuthenticatedSessionController;
 use App\Http\Controllers\PaymentWebController;
 use App\Http\Middleware\LogApiRequests;
@@ -67,6 +68,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin', LogApiReque
     Route::get('/reviews', [ReviewController::class, 'index'])->name('reviews.index');
     Route::post('/reviews/{review}/reply', [ReviewController::class, 'reply'])->name('reviews.reply');
     Route::delete('/reviews/{review}', [ReviewController::class, 'destroy'])->name('reviews.destroy');
+
+    // Voucher Promo: buat, aktif/nonaktifkan, dan hapus kode diskon (umum atau target pelanggan)
+    Route::get('/vouchers', [VoucherController::class, 'index'])->name('vouchers.index');
+    Route::post('/vouchers', [VoucherController::class, 'store'])->name('vouchers.store');
+    Route::patch('/vouchers/{voucher}/toggle', [VoucherController::class, 'toggle'])->name('vouchers.toggle');
+    Route::delete('/vouchers/{voucher}', [VoucherController::class, 'destroy'])->name('vouchers.destroy');
 });
 
 // Halaman Pembayaran / Gateway Web untuk Penguji & Pelanggan

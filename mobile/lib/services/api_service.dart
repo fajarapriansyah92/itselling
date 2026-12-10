@@ -133,6 +133,7 @@ class ApiService {
     String? notes,
     String? paymentMethod,
     String? paymentChannel,
+    String? voucherCode,
   }) async {
     final json = await _client.post('/orders', {
       'items': items,
@@ -142,6 +143,8 @@ class ApiService {
       'notes': notes,
       if (paymentMethod != null) 'payment_method': paymentMethod,
       if (paymentChannel != null) 'payment_channel': paymentChannel,
+      // Kirim kode voucher promo jika user menerapkan voucher di halaman checkout
+      if (voucherCode != null && voucherCode.isNotEmpty) 'voucher_code': voucherCode,
     });
 
     return Order.fromJson(json['data'] as Map<String, dynamic>);
@@ -268,6 +271,34 @@ class ApiService {
   static Future<Map<String, dynamic>> syncOrderPaymentStatus(String orderNumber) async {
     final json = await _client.get('/orders/$orderNumber/sync-payment');
     return json;
+  }
+
+  /// Ambil daftar voucher aktif yang berhak digunakan oleh pelanggan yang sedang login.
+  static Future<List<Voucher>> fetchVouchers() async {
+    final json = await _client.get('/vouchers');
+    final list = (json['data'] as List<dynamic>? ?? const []);
+    return list.whereType<Map<String, dynamic>>().map(Voucher.fromJson).toList();
+  }
+
+  /// Validasi kode voucher ke Web Service & dapatkan nominal diskonnya secara akurat.
+  static Future<VoucherValidationResult> validateVoucher({
+    required String code,
+    required double subtotal,
+  }) async {
+    final json = await _client.post('/vouchers/validate', {
+      'code': code.trim().toUpperCase(),
+      'subtotal': subtotal,
+    });
+
+    final data = json['data'] as Map<String, dynamic>;
+    return VoucherValidationResult(
+      code: (data['code'] as String?) ?? code.trim().toUpperCase(),
+      name: (data['name'] as String?) ?? '',
+      discountPercent: (data['discount_percent'] as num?)?.toInt() ?? 0,
+      discountAmount: (data['discount_amount'] as num?)?.toDouble() ?? 0,
+      finalTotal: (data['final_total'] as num?)?.toDouble() ?? subtotal,
+      message: (json['message'] as String?) ?? 'Voucher berhasil diterapkan!',
+    );
   }
 }
 

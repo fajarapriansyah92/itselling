@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../core/api_client.dart';
 import '../core/formatters.dart';
+import '../models/models.dart';
 import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
 import '../services/api_service.dart';
@@ -115,6 +116,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> with SingleTickerProvid
   PaymentMethodType _selectedMethod = PaymentMethodType.virtualAccount;
   _Bank? _selectedBank = _banks[0];
 
+  // Voucher Promo (input manual atau pilih dari daftar voucher akun)
+  final _voucherController = TextEditingController();
+  VoucherValidationResult? _appliedVoucher;
+  bool _isValidatingVoucher = false;
+  String? _voucherError;
+
   bool _isSubmitting = false;
   String? _error;
 
@@ -139,6 +146,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> with SingleTickerProvid
     _phoneController.dispose();
     _addressController.dispose();
     _notesController.dispose();
+    _voucherController.dispose();
     _cardNumberController.dispose();
     _expiryController.dispose();
     _cvvController.dispose();
@@ -215,6 +223,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> with SingleTickerProvid
         notes: notes.isNotEmpty ? notes : null,
         paymentMethod: paymentMethod,
         paymentChannel: paymentChannel,
+        // Kirim kode voucher yang sudah tervalidasi ke Web Service
+        voucherCode: _appliedVoucher?.code,
       );
 
       cart.clear();
@@ -945,15 +955,334 @@ class _CheckoutScreenState extends State<CheckoutScreen> with SingleTickerProvid
                     ),
                   ),
                 const Divider(color: _borderLight),
+                const SizedBox(height: 8),
+
+                // Bagian Input & Pilihan Voucher Promo
+                _buildVoucherBox(cart),
+
+                const SizedBox(height: 12),
+                const Divider(color: _borderLight),
+                if (_appliedVoucher != null) ...[
+                  Row(
+                    children: [
+                      const Expanded(child: Text('Subtotal', style: TextStyle(fontSize: 13, color: _textMuted, fontWeight: FontWeight.w600))),
+                      Text(formatRupiah(cart.totalPrice), style: const TextStyle(fontSize: 13, color: _textDark, fontWeight: FontWeight.w700)),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Diskon Voucher (${_appliedVoucher!.code})',
+                          style: const TextStyle(fontSize: 13, color: Color(0xFF059669), fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      Text(
+                        '-${formatRupiah(_appliedVoucher!.discountAmount)}',
+                        style: const TextStyle(fontSize: 13, color: Color(0xFF059669), fontWeight: FontWeight.w800),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 Row(
                   children: [
                     const Expanded(child: Text('Total Pembayaran', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: _textDark))),
-                    Text(formatRupiah(cart.totalPrice), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: _primaryBlue)),
+                    Text(
+                      formatRupiah(_finalTotal(cart)),
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: _primaryBlue),
+                    ),
                   ],
                 ),
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  /// Hitung total akhir setelah dikurangi potongan voucher (jika aktif).
+  double _finalTotal(CartProvider cart) {
+    final discount = _appliedVoucher?.discountAmount ?? 0;
+    final result = cart.totalPrice - discount;
+    return result < 0 ? 0 : result;
+  }
+
+  /// Validasi kode voucher ke Web Service (/api/v1/vouchers/validate).
+  Future<void> _applyVoucherCode(CartProvider cart, [String? overrideCode]) async {
+    final code = (overrideCode ?? _voucherController.text).trim().toUpperCase();
+    if (code.isEmpty) {
+      setState(() => _voucherError = 'Masukkan kode voucher terlebih dahulu.');
+      return;
+    }
+
+    setState(() {
+      _isValidatingVoucher = true;
+      _voucherError = null;
+    });
+
+    try {
+      final result = await ApiService.validateVoucher(code: code, subtotal: cart.totalPrice);
+      if (!mounted) return;
+      setState(() {
+        _appliedVoucher = result;
+        _voucherController.text = result.code;
+        _voucherError = null;
+        _isValidatingVoucher = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _appliedVoucher = null;
+        _voucherError = e.message;
+        _isValidatingVoucher = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _appliedVoucher = null;
+        _voucherError = 'Gagal memeriksa kode voucher. Coba lagi.';
+        _isValidatingVoucher = false;
+      });
+    }
+  }
+
+  /// Tampilkan bottom sheet daftar voucher aktif yang berhak digunakan oleh akun user.
+  Future<void> _openVoucherPicker(CartProvider cart) async {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (sheetCtx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            child: FutureBuilder<List<Voucher>>(
+              future: ApiService.fetchVouchers(),
+              builder: (context, snapshot) {
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(color: const Color(0xFFD1D5DB), borderRadius: BorderRadius.circular(2)),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    const Text('Pilih Voucher Tersedia', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: _textDark)),
+                    const SizedBox(height: 4),
+                    const Text('Voucher khusus untuk akun Anda & promo umum yang sedang aktif.', style: TextStyle(fontSize: 12, color: _textMuted)),
+                    const SizedBox(height: 14),
+                    if (snapshot.connectionState == ConnectionState.waiting)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 28),
+                        child: Center(child: CircularProgressIndicator(color: _primaryBlue)),
+                      )
+                    else if (snapshot.hasError)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        child: Text('Gagal memuat voucher: ${snapshot.error}', style: const TextStyle(color: Color(0xFFEF4444), fontSize: 12.5)),
+                      )
+                    else if ((snapshot.data ?? []).isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 24),
+                        child: Center(child: Text('Belum ada voucher aktif untuk akun Anda.', style: TextStyle(color: _textMuted, fontSize: 13))),
+                      )
+                    else
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 340),
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          itemCount: snapshot.data!.length,
+                          separatorBuilder: (_, __) => const SizedBox(height: 10),
+                          itemBuilder: (_, idx) {
+                            final v = snapshot.data![idx];
+                            final eligible = cart.totalPrice >= v.minOrder;
+                            return Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: eligible ? const Color(0xFFF8FAFC) : const Color(0xFFF3F4F6),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: v.isPersonal ? const Color(0xFF93C5FD) : _borderLight),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                    decoration: BoxDecoration(
+                                      color: _primaryBlue,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text('${v.discountPercent}%', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Text(v.code, style: const TextStyle(color: _primaryBlue, fontWeight: FontWeight.w900, fontSize: 12.5)),
+                                            if (v.isPersonal) ...[
+                                              const SizedBox(width: 6),
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                decoration: BoxDecoration(color: const Color(0xFFEDE9FE), borderRadius: BorderRadius.circular(4)),
+                                                child: const Text('KHUSUS ANDA', style: TextStyle(color: Color(0xFF6D28D9), fontSize: 9, fontWeight: FontWeight.w800)),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(v.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _textDark, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                                        if (v.minOrder > 0)
+                                          Text('Min. belanja ${formatRupiah(v.minOrder)}', style: TextStyle(color: eligible ? _textMuted : const Color(0xFFEF4444), fontSize: 11)),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  FilledButton(
+                                    onPressed: eligible
+                                        ? () {
+                                            Navigator.pop(sheetCtx);
+                                            _applyVoucherCode(cart, v.code);
+                                          }
+                                        : null,
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: _primaryBlue,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    child: const Text('Pakai', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Widget kartu input voucher promo & tombol pilih voucher di dalam ringkasan checkout.
+  Widget _buildVoucherBox(CartProvider cart) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _appliedVoucher != null ? const Color(0xFF86EFAC) : _borderLight),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.confirmation_number_outlined, color: _primaryBlue, size: 17),
+                  SizedBox(width: 6),
+                  Text('Voucher Promo', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: _textDark)),
+                ],
+              ),
+              TextButton(
+                onPressed: () => _openVoucherPicker(cart),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text('Pilih Voucher', style: TextStyle(color: _primaryBlue, fontSize: 12, fontWeight: FontWeight.w800)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (_appliedVoucher != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFECFDF5),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFA7F3D0)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.check_circle_rounded, color: Color(0xFF059669), size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${_appliedVoucher!.code} (-${_appliedVoucher!.discountPercent}%) · Hemat ${formatRupiah(_appliedVoucher!.discountAmount)}',
+                      style: const TextStyle(color: Color(0xFF065F46), fontSize: 12, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  InkWell(
+                    onTap: () => setState(() {
+                      _appliedVoucher = null;
+                      _voucherController.clear();
+                      _voucherError = null;
+                    }),
+                    child: const Icon(Icons.close_rounded, color: Color(0xFF059669), size: 18),
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _voucherController,
+                    textCapitalization: TextCapitalization.characters,
+                    style: const TextStyle(color: _textDark, fontSize: 13, fontWeight: FontWeight.w700),
+                    decoration: InputDecoration(
+                      hintText: 'Masukkan kode voucher...',
+                      hintStyle: const TextStyle(color: _textMuted, fontSize: 12.5, fontWeight: FontWeight.w500),
+                      isDense: true,
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _borderLight)),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _borderLight)),
+                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _primaryBlue, width: 1.4)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: _isValidatingVoucher ? null : () => _applyVoucherCode(cart),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _primaryBlue,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: _isValidatingVoucher
+                      ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Text('Terapkan', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                ),
+              ],
+            ),
+            if (_voucherError != null) ...[
+              const SizedBox(height: 6),
+              Text(_voucherError!, style: const TextStyle(color: Color(0xFFEF4444), fontSize: 11.5, fontWeight: FontWeight.w600)),
+            ],
+          ],
         ],
       ),
     );
@@ -1001,7 +1330,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> with SingleTickerProvid
                 ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
                 : const Icon(Icons.lock_outline_rounded, size: 18),
             label: Text(
-              _isSubmitting ? 'Memproses Transaksi...' : 'Bayar Sekarang  •  ${formatRupiah(cart.totalPrice)}',
+              _isSubmitting ? 'Memproses Transaksi...' : 'Bayar Sekarang  •  ${formatRupiah(_finalTotal(cart))}',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
             ),
           ),

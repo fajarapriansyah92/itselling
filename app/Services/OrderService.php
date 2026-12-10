@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
+use App\Models\Voucher;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -121,8 +122,45 @@ class OrderService
                 }
             }
 
-            // Update total harga keseluruhan pesanan
-            $order->update(['total' => $total]);
+            // Validasi & terapkan voucher diskon di dalam transaksi (jika user mengirim kode voucher)
+            $voucherCode = null;
+            $discountAmount = 0.0;
+            $rawVoucherCode = strtoupper(trim((string) ($data['voucher_code'] ?? '')));
+
+            if ($rawVoucherCode !== '') {
+                // Kunci baris voucher agar kuota tidak bisa ditembus jika dipakai bersamaan
+                $voucher = Voucher::query()
+                    ->where('code', $rawVoucherCode)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($voucher === null) {
+                    throw ValidationException::withMessages([
+                        'voucher_code' => "Kode voucher \"{$rawVoucherCode}\" tidak ditemukan.",
+                    ]);
+                }
+
+                $voucherError = $voucher->validateFor($customer, $total);
+                if ($voucherError !== null) {
+                    throw ValidationException::withMessages([
+                        'voucher_code' => $voucherError,
+                    ]);
+                }
+
+                $discountAmount = $voucher->calculateDiscount($total);
+                $voucherCode = $voucher->code;
+                $voucher->increment('used_count');
+            }
+
+            // Total akhir setelah dikurangi potongan voucher (minimal Rp 0)
+            $finalTotal = max(0, $total - $discountAmount);
+
+            // Update total harga keseluruhan pesanan beserta rincian voucher
+            $order->update([
+                'total' => $finalTotal,
+                'voucher_code' => $voucherCode,
+                'discount_amount' => $discountAmount,
+            ]);
 
             if ($isCreditCard) {
                 AdminNotification::notifyPaymentReceived($order);

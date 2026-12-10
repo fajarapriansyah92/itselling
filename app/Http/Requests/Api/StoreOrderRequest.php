@@ -45,6 +45,8 @@ class StoreOrderRequest extends FormRequest
             'notes' => ['nullable', 'string', 'max:2000'],
             'payment_method' => ['nullable', 'string', 'in:credit_card,bank_transfer,ewallet'],
             'payment_channel' => ['nullable', 'string', 'max:50'],
+            // Kode voucher promo opsional dari halaman Checkout APK
+            'voucher_code' => ['nullable', 'string', 'max:50'],
         ];
     }
 }

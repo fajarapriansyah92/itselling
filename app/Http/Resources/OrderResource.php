@@ -25,6 +25,9 @@ class OrderResource extends JsonResource
             'status' => $this->status->value,
             'status_label' => $this->status->clientLabel(),
             'total' => (float) $this->total,
+            // Data promo voucher yang dipakai saat checkout (jika ada)
+            'voucher_code' => $this->voucher_code,
+            'discount_amount' => (float) ($this->discount_amount ?? 0),
             'payment_method' => $this->payment_method ?? 'bank_transfer',
             'payment_channel' => $this->payment_channel,
             'recipient_name' => $this->recipient_name,

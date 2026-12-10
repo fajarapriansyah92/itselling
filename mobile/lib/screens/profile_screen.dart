@@ -9,6 +9,7 @@ import '../providers/wishlist_provider.dart';
 import 'edit_profile_screen.dart';
 import 'notifications_screen.dart';
 import 'user_chat_list_screen.dart';
+import 'vouchers_screen.dart';
 import 'wishlist_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -435,6 +436,22 @@ class ProfileScreen extends StatelessWidget {
                     trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF9CA3AF)),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),
                   ),
+                ),
+                const Divider(height: 1, indent: 64, color: _borderLight),
+                // Menu daftar voucher promo umum & khusus pelanggan
+                ListTile(
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFECFDF5),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.confirmation_number_outlined, color: Color(0xFF10B981), size: 20),
+                  ),
+                  title: const Text('Voucher & Promo Saya', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: _textDark)),
+                  subtitle: const Text('Lihat kode diskon khusus & promo aktif', style: TextStyle(fontSize: 12, color: _textMuted)),
+                  trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF9CA3AF)),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VouchersScreen())),
                 ),
                 const Divider(height: 1, indent: 64, color: _borderLight),
                 ListTile(
