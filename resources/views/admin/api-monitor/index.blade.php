@@ -377,7 +377,7 @@
                     <button id="toggle-poll-btn" onclick="toggleAutoRefresh()"
                             class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-600 hover:border-blue-300 transition cursor-pointer">
                         <span id="poll-dot" class="size-2 rounded-full bg-emerald-500"></span>
-                        <span id="poll-text">Auto: ON (2s)</span>
+                        <span id="poll-text">Auto: ON (1s)</span>
                     </button>
                     <button onclick="fetchLatestLogs(true)"
                             class="inline-flex items-center gap-1.5 rounded-full border border-[#60A5FA] bg-white px-3.5 py-1.5 text-xs font-bold text-[#1B64F2] hover:bg-[#1B64F2] hover:text-white transition cursor-pointer">
@@ -494,7 +494,7 @@
 
             if (isPolling) {
                 dot.className = 'size-2 rounded-full bg-emerald-500';
-                text.textContent = 'Auto: ON (2s)';
+                text.textContent = 'Auto: ON (1s)';
                 indicator.style.display = 'inline-flex';
                 startPolling();
             } else {
@@ -505,9 +505,15 @@
             }
         }
 
+        let isFetchingLogs = false;
+
         async function fetchLatestLogs(force = false) {
+            if (isFetchingLogs || (!force && document.hidden)) return;
+            isFetchingLogs = true;
+
             try {
-                const response = await fetch("{{ route('admin.api-monitor.index') }}?poll=1", {
+                const afterParam = force ? 0 : lastKnownId;
+                const response = await fetch(`{{ route('admin.api-monitor.index') }}?poll=1&after_id=${afterParam}`, {
                     headers: {
                         'Accept': 'application/json',
                         'X-Requested-With': 'XMLHttpRequest'
@@ -517,6 +523,7 @@
                 if (!response.ok) return;
 
                 const data = await response.json();
+                if (data.unchanged && !force) return;
 
                 if (data.metrics) {
                     document.getElementById('metric-total').textContent = data.metrics.total;
@@ -537,18 +544,21 @@
                 if (!data.logs || data.logs.length === 0) return;
 
                 const newestLog = data.logs[0];
+                const previousKnownId = lastKnownId;
                 if (!force && newestLog.id <= lastKnownId) {
                     return;
                 }
 
                 lastKnownId = newestLog.id;
-                renderRows(data.logs);
+                renderRows(data.logs, previousKnownId);
             } catch (err) {
                 console.error("Gagal polling API monitor:", err);
+            } finally {
+                isFetchingLogs = false;
             }
         }
 
-        function renderRows(logs) {
+        function renderRows(logs, previousKnownId = 0) {
             const tbody = document.getElementById('logs-table-body');
             const emptyRow = document.getElementById('empty-row');
             if (emptyRow) emptyRow.remove();
@@ -584,8 +594,10 @@
                     `;
                 }
 
+                const isNewRow = previousKnownId > 0 && log.id > previousKnownId;
+
                 return `
-                    <tr class="transition" data-log-id="${log.id}">
+                    <tr class="transition ${isNewRow ? 'bg-blue-50/90' : ''}" data-log-id="${log.id}">
                         <td class="whitespace-nowrap text-slate-600">
                             <span class="font-bold text-slate-800">${log.time}</span>
                             <span class="text-[10px] text-slate-400 block">${log.date}</span>
@@ -684,11 +696,17 @@
         function startPolling() {
             clearInterval(pollTimer);
             pollTimer = setInterval(() => {
-                if (isPolling) {
+                if (isPolling && !document.hidden) {
                     fetchLatestLogs();
                 }
-            }, 2000);
+            }, 1000);
         }
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && isPolling) {
+                fetchLatestLogs();
+            }
+        });
 
         document.addEventListener('DOMContentLoaded', () => {
             startPolling();
