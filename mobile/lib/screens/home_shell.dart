@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/app_toast.dart';
 import '../models/models.dart';
 import '../providers/cart_provider.dart';
 import '../providers/notification_provider.dart';
@@ -141,18 +142,19 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ),
     };
 
-    final messenger = ScaffoldMessenger.of(context);
     context.read<NotificationProvider>().addOrderStatusNotification(
           orderNumber: order.orderNumber,
           status: order.status,
           title: title,
           message: message,
         );
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
+    // Gunakan AppToast agar notifikasi status pesanan pasti otomatis hilang setelah 3 detik
+    AppToast.showSnackBar(
+      context,
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 5),
+        duration: const Duration(seconds: 3),
+        dismissDirection: DismissDirection.horizontal,
         margin: const EdgeInsets.fromLTRB(14, 0, 14, 14),
         backgroundColor: Colors.white,
         elevation: 8,
@@ -214,6 +216,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           },
         ),
       ),
+      autoDismiss: const Duration(seconds: 3),
     );
   }
 

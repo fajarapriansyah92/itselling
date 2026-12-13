@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../core/api_client.dart';
 import '../core/app_config.dart';
+import '../core/app_toast.dart';
 import '../core/formatters.dart';
 import '../models/models.dart';
 import '../providers/auth_provider.dart';
@@ -1590,12 +1591,13 @@ class EnterpriseProductCard extends StatelessWidget {
                                     .read<CartProvider>()
                                     .add(product, 1);
                                 final messenger = ScaffoldMessenger.of(context);
-                                messenger.clearSnackBars();
-                                messenger.showSnackBar(
+                                // Pakai AppToast agar notif "masuk keranjang" pasti otomatis hilang dalam 2,5 detik
+                                AppToast.showSnackBar(
+                                  context,
                                   SnackBar(
                                     behavior: SnackBarBehavior.floating,
                                     duration:
-                                        const Duration(milliseconds: 2200),
+                                        const Duration(milliseconds: 2500),
                                     dismissDirection:
                                         DismissDirection.horizontal,
                                     backgroundColor: Colors.white,
