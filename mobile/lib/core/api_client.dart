@@ -19,52 +19,29 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-/// Klien HTTP untuk web service Laravel (REST API /api/v1) dengan token Sanctum.
+/// Klien HTTP untuk Web Service Laravel (REST API /api/v1) dengan autentikasi JWT Bearer Token.
 class ApiClient {
   ApiClient._();
 
   static final ApiClient instance = ApiClient._();
 
-  static const _baseUrlKey = 'api_base_url';
   static const _tokenKey = 'auth_token';
   static const _timeout = Duration(seconds: 20);
 
   late SharedPreferences _prefs;
-  String _baseUrl = AppConfig.defaultBaseUrl;
+  final String _baseUrl = AppConfig.defaultBaseUrl;
   String? _token;
 
-  /// Dipanggil ketika server membalas 401 (token tidak berlaku lagi).
+  /// Dipanggil ketika server membalas 401 (JWT token tidak valid atau kedaluwarsa).
   VoidCallback? onUnauthorized;
 
   String get baseUrl => _baseUrl;
   bool get hasToken => _token != null;
 
+  /// Muat ulang JWT token yang tersimpan di perangkat saat aplikasi dibuka.
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
-    final savedUrl = _prefs.getString(_baseUrlKey);
-    if (savedUrl == null ||
-        savedUrl == 'http://itselling.my.id' ||
-        savedUrl.contains('10.0.2.2') ||
-        savedUrl.contains('localhost') ||
-        savedUrl.contains('127.0.0.1')) {
-      _baseUrl = AppConfig.defaultBaseUrl;
-      await _prefs.setString(_baseUrlKey, _baseUrl);
-    } else {
-      _baseUrl = savedUrl;
-    }
     _token = _prefs.getString(_tokenKey);
-  }
-
-  Future<void> setBaseUrl(String url) async {
-    var normalized = url.trim();
-    while (normalized.endsWith('/')) {
-      normalized = normalized.substring(0, normalized.length - 1);
-    }
-    if (!normalized.startsWith('http://') && !normalized.startsWith('https://')) {
-      normalized = 'http://$normalized';
-    }
-    _baseUrl = normalized;
-    await _prefs.setString(_baseUrlKey, normalized);
   }
 
   /// Mengubah path atau URL media (misal gambar produk / bukti transfer)
