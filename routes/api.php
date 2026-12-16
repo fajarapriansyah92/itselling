@@ -121,8 +121,23 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::put('/orders/{order}', [AdminWebServiceController::class, 'updateOrder'])->name('orders.update');
         Route::get('/customers', [AdminWebServiceController::class, 'customers'])->name('customers');
         Route::get('/chats', [AdminWebServiceController::class, 'chats'])->name('chats');
+        Route::post('/chats/product/{inquiry}/reply', [AdminWebServiceController::class, 'replyProductChat'])->name('chats.product.reply');
+        Route::post('/chats/{order}/reply', [AdminWebServiceController::class, 'replyOrderChat'])->name('chats.order.reply');
         Route::get('/reviews', [AdminWebServiceController::class, 'reviews'])->name('reviews');
+        Route::post('/reviews/{review}/reply', [AdminWebServiceController::class, 'replyReview'])->name('reviews.reply');
+        Route::delete('/reviews/{review}', [AdminWebServiceController::class, 'destroyReview'])->name('reviews.destroy');
         Route::get('/reports/sales', [AdminWebServiceController::class, 'salesReport'])->name('reports.sales');
+
+        // Endpoint Admin Web Service untuk Voucher Promo & Notifikasi
+        Route::get('/vouchers', [AdminWebServiceController::class, 'vouchers'])->name('vouchers');
+        Route::post('/vouchers', [AdminWebServiceController::class, 'storeVoucher'])->name('vouchers.store');
+        Route::patch('/vouchers/{voucher}/toggle', [AdminWebServiceController::class, 'toggleVoucher'])->name('vouchers.toggle');
+        Route::delete('/vouchers/{voucher}', [AdminWebServiceController::class, 'destroyVoucher'])->name('vouchers.destroy');
+        Route::get('/notifications', [AdminWebServiceController::class, 'notifications'])->name('notifications');
+        Route::post('/notifications/read-all', [AdminWebServiceController::class, 'markAllNotificationsRead'])->name('notifications.read-all');
+        Route::post('/notifications/clear-read', [AdminWebServiceController::class, 'clearReadNotifications'])->name('notifications.clear-read');
+        Route::post('/notifications/{notification}/read', [AdminWebServiceController::class, 'markNotificationRead'])->name('notifications.read');
+        Route::delete('/notifications/{notification}', [AdminWebServiceController::class, 'destroyNotification'])->name('notifications.destroy');
     });
 
     // Endpoint yang wajib pakai JWT Bearer Token (pelanggan / admin harus sudah login)

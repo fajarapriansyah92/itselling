@@ -18,11 +18,14 @@ use App\Models\ProductInquiry;
 use App\Models\ProductInquiryMessage;
 use App\Models\ProductReview;
 use App\Models\User;
+use App\Models\Voucher;
 use App\Services\OrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class AdminWebServiceController extends Controller
 {
@@ -177,34 +180,404 @@ class AdminWebServiceController extends Controller
     }
 
     /**
-     * Daftar Ulasan Produk untuk Web Admin via RESTful Web Service.
+     * Daftar Ulasan Produk lengkap (filter + statistik + daftar produk) untuk Web Admin via Web Service.
      */
-    public function reviews(): JsonResponse
+    public function reviews(Request $request): JsonResponse
     {
+        $query = ProductReview::query()
+            ->with(['user', 'order', 'product', 'orderItem'])
+            ->latest();
+
+        if ($request->filled('rating')) {
+            $query->where('rating', $request->integer('rating'));
+        }
+
+        if ($request->filled('product_id')) {
+            $query->where('product_id', $request->integer('product_id'));
+        }
+
+        if ($request->boolean('needs_reply')) {
+            $query->whereNull('admin_reply');
+        }
+
+        if ($request->filled('search')) {
+            $keyword = '%'.$request->string('search')->trim().'%';
+            $query->where(function ($q) use ($keyword): void {
+                $q->where('comment', 'like', $keyword)
+                    ->orWhereRelation('user', 'name', 'like', $keyword)
+                    ->orWhereRelation('product', 'name', 'like', $keyword)
+                    ->orWhereRelation('order', 'order_number', 'like', $keyword);
+            });
+        }
+
+        $reviews = $query->paginate(4);
+
         return response()->json([
             'service' => 'IT Selling RESTful Web Service',
             'platform' => 'Web Control Panel (Admin)',
-            'data' => [
+            'total' => $reviews->total(),
+            'per_page' => $reviews->perPage(),
+            'current_page' => $reviews->currentPage(),
+            'stats' => [
                 'total' => ProductReview::count(),
-                'average_rating' => round((float) (ProductReview::avg('rating') ?? 0), 1),
+                'average' => round((float) (ProductReview::avg('rating') ?? 0), 1),
                 'needs_reply' => ProductReview::whereNull('admin_reply')->count(),
+                'five_stars' => ProductReview::where('rating', 5)->count(),
+            ],
+            'products' => Product::orderBy('name')->get(['id', 'name']),
+            'data' => $reviews->items(),
+        ]);
+    }
+
+    /**
+     * Simpan balasan admin pada ulasan pelanggan via Web Service.
+     */
+    public function replyReview(Request $request, ProductReview $review): JsonResponse
+    {
+        $validated = $request->validate([
+            'admin_reply' => ['required', 'string', 'min:2', 'max:1000'],
+        ]);
+
+        $review->update([
+            'admin_reply' => $validated['admin_reply'],
+            'admin_replied_at' => now(),
+        ]);
+
+        return response()->json([
+            'message' => 'Balasan ulasan berhasil disimpan.',
+            'data' => $review->fresh(),
+        ]);
+    }
+
+    /**
+     * Hapus ulasan pelanggan via Web Service.
+     */
+    public function destroyReview(ProductReview $review): JsonResponse
+    {
+        $review->delete();
+
+        return response()->json([
+            'message' => 'Ulasan berhasil dihapus.',
+        ]);
+    }
+
+    /**
+     * Laporan Penjualan lengkap per rentang tanggal untuk Web Admin via Web Service.
+     */
+    public function salesReport(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        ]);
+
+        $from = Carbon::parse($validated['from'] ?? now()->startOfMonth())->startOfDay();
+        $to = Carbon::parse($validated['to'] ?? now())->endOfDay();
+
+        $orders = Order::revenue()
+            ->with(['user', 'items.product.category'])
+            ->withSum('items as quantity_total', 'quantity')
+            ->whereBetween('created_at', [$from, $to])
+            ->latest()
+            ->get();
+
+        $categorySummary = OrderItem::query()
+            ->join('products', 'products.id', '=', 'order_items.product_id')
+            ->join('categories', 'categories.id', '=', 'products.category_id')
+            ->whereIn('order_items.order_id', $orders->modelKeys())
+            ->selectRaw('categories.name as category_name, SUM(order_items.quantity) as quantity_sold, SUM(order_items.subtotal) as revenue')
+            ->groupBy('categories.name')
+            ->orderByDesc('revenue')
+            ->get();
+
+        $productSummary = OrderItem::query()
+            ->leftJoin('products', 'products.id', '=', 'order_items.product_id')
+            ->leftJoin('categories', 'categories.id', '=', 'products.category_id')
+            ->whereIn('order_items.order_id', $orders->modelKeys())
+            ->selectRaw('order_items.product_name, products.sku, products.type, categories.name as category_name, SUM(order_items.quantity) as quantity_sold, SUM(order_items.subtotal) as revenue')
+            ->groupBy('order_items.product_name', 'products.sku', 'products.type', 'categories.name')
+            ->orderByDesc('revenue')
+            ->get();
+
+        return response()->json([
+            'service' => 'IT Selling RESTful Web Service',
+            'platform' => 'Web Control Panel (Admin)',
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+            'data' => [
+                'revenue_total' => (float) $orders->sum('total'),
+                'quantity_total' => (int) $orders->sum('quantity_total'),
+                'orders' => $orders,
+                'category_summary' => $categorySummary,
+                'product_summary' => $productSummary,
             ],
         ]);
     }
 
     /**
-     * Ringkasan Laporan Penjualan untuk Web Admin via RESTful Web Service.
+     * Daftar Voucher Promo, statistik KPI, & daftar pelanggan target via Web Service.
      */
-    public function salesReport(): JsonResponse
+    public function vouchers(): JsonResponse
     {
+        $vouchers = Voucher::with('targetUser')->latest()->paginate(12);
+
+        $customers = User::where('role', UserRole::Customer)
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+
+        $stats = [
+            'total' => Voucher::count(),
+            'active' => Voucher::where('is_active', true)
+                ->whereColumn('used_count', '<', 'quota')
+                ->where(function ($q): void {
+                    $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
+                })
+                ->count(),
+            'personal' => Voucher::whereNotNull('user_id')->count(),
+            'total_used' => (int) Voucher::sum('used_count'),
+        ];
+
         return response()->json([
             'service' => 'IT Selling RESTful Web Service',
             'platform' => 'Web Control Panel (Admin)',
-            'data' => [
-                'revenue_total' => (int) Order::revenue()->sum('total'),
-                'items_sold_total' => (int) OrderItem::whereHas('order', fn ($q) => $q->revenue())->sum('quantity'),
-            ],
+            'total' => $vouchers->total(),
+            'per_page' => $vouchers->perPage(),
+            'current_page' => $vouchers->currentPage(),
+            'stats' => $stats,
+            'customers' => $customers,
+            'data' => $vouchers->items(),
         ]);
+    }
+
+    /**
+     * Buat voucher promo baru via Web Service (akses Model hanya di sisi API).
+     */
+    public function storeVoucher(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:50', 'alpha_dash', 'unique:vouchers,code'],
+            'name' => ['required', 'string', 'max:120'],
+            'discount_percent' => ['required', 'integer', 'min:1', 'max:90'],
+            'min_order' => ['nullable', 'numeric', 'min:0'],
+            'max_discount' => ['nullable', 'numeric', 'min:0'],
+            'user_id' => ['nullable', 'integer', 'exists:users,id'],
+            'quota' => ['required', 'integer', 'min:1', 'max:100000'],
+            'expires_at' => ['nullable', 'date', 'after:now'],
+        ]);
+
+        $voucher = Voucher::create([
+            'code' => Str::upper(trim($validated['code'])),
+            'name' => trim($validated['name']),
+            'discount_percent' => (int) $validated['discount_percent'],
+            'min_order' => (float) ($validated['min_order'] ?? 0),
+            'max_discount' => isset($validated['max_discount']) && $validated['max_discount'] !== ''
+                ? (float) $validated['max_discount']
+                : null,
+            'user_id' => $validated['user_id'] ?: null,
+            'quota' => (int) $validated['quota'],
+            'used_count' => 0,
+            'expires_at' => $validated['expires_at'] ?: null,
+            'is_active' => true,
+        ]);
+
+        return response()->json([
+            'message' => 'Voucher promo '.$voucher->code.' berhasil dibuat!',
+            'data' => $voucher->load('targetUser'),
+        ], 201);
+    }
+
+    /**
+     * Aktifkan / nonaktifkan voucher via Web Service.
+     */
+    public function toggleVoucher(Voucher $voucher): JsonResponse
+    {
+        $voucher->update(['is_active' => ! $voucher->is_active]);
+
+        return response()->json([
+            'message' => $voucher->is_active
+                ? "Voucher {$voucher->code} berhasil diaktifkan kembali."
+                : "Voucher {$voucher->code} berhasil dinonaktifkan.",
+            'data' => $voucher->fresh(),
+        ]);
+    }
+
+    /**
+     * Hapus voucher via Web Service.
+     */
+    public function destroyVoucher(Voucher $voucher): JsonResponse
+    {
+        $code = $voucher->code;
+        $voucher->delete();
+
+        return response()->json([
+            'message' => "Voucher {$code} berhasil dihapus.",
+        ]);
+    }
+
+    /**
+     * Daftar Notifikasi Admin via Web Service (mendukung filter all/unread/read & mode polling).
+     */
+    public function notifications(Request $request): JsonResponse
+    {
+        if ($request->boolean('poll')) {
+            $unreadCount = AdminNotification::whereNull('read_at')->count();
+            $latest = AdminNotification::latest('id')->take(8)->get();
+
+            return response()->json([
+                'unread_count' => $unreadCount,
+                'latest_id' => (int) ($latest->first()?->id ?? 0),
+                'items' => $latest->map(fn (AdminNotification $n): array => [
+                    'id' => $n->id,
+                    'title' => $n->title,
+                    'message' => $n->message,
+                    'link' => $n->link,
+                    'read_url' => route('admin.notifications.read', $n),
+                    'is_unread' => $n->isUnread(),
+                    'time_human' => $n->created_at?->diffForHumans() ?? 'Baru saja',
+                ])->values(),
+            ]);
+        }
+
+        $filter = $request->string('filter', 'all')->toString();
+        if (! in_array($filter, ['all', 'unread', 'read'], true)) {
+            $filter = 'all';
+        }
+
+        $query = AdminNotification::query()
+            ->orderByRaw('read_at IS NOT NULL, created_at DESC');
+
+        if ($filter === 'unread') {
+            $query->whereNull('read_at');
+        } elseif ($filter === 'read') {
+            $query->whereNotNull('read_at');
+        }
+
+        $notifications = $query->paginate(10);
+
+        return response()->json([
+            'service' => 'IT Selling RESTful Web Service',
+            'platform' => 'Web Control Panel (Admin)',
+            'total' => $notifications->total(),
+            'per_page' => $notifications->perPage(),
+            'current_page' => $notifications->currentPage(),
+            'counts' => [
+                'all' => AdminNotification::count(),
+                'unread' => AdminNotification::whereNull('read_at')->count(),
+                'read' => AdminNotification::whereNotNull('read_at')->count(),
+            ],
+            'data' => $notifications->items(),
+        ]);
+    }
+
+    /**
+     * Tandai satu notifikasi sudah dibaca via Web Service.
+     */
+    public function markNotificationRead(AdminNotification $notification): JsonResponse
+    {
+        if ($notification->isUnread()) {
+            $notification->update(['read_at' => now()]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'link' => $notification->link,
+        ]);
+    }
+
+    /**
+     * Tandai semua notifikasi sudah dibaca via Web Service.
+     */
+    public function markAllNotificationsRead(): JsonResponse
+    {
+        AdminNotification::whereNull('read_at')->update(['read_at' => now()]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Semua notifikasi telah ditandai sudah dibaca.',
+        ]);
+    }
+
+    /**
+     * Bersihkan notifikasi yang sudah dibaca via Web Service.
+     */
+    public function clearReadNotifications(): JsonResponse
+    {
+        $deleted = AdminNotification::whereNotNull('read_at')->delete();
+
+        return response()->json([
+            'deleted' => $deleted,
+            'message' => $deleted > 0
+                ? "{$deleted} notifikasi yang sudah dibaca berhasil dibersihkan."
+                : 'Tidak ada notifikasi yang sudah dibaca untuk dibersihkan.',
+        ]);
+    }
+
+    /**
+     * Hapus satu notifikasi via Web Service.
+     */
+    public function destroyNotification(AdminNotification $notification): JsonResponse
+    {
+        $notification->delete();
+
+        return response()->json([
+            'message' => 'Notifikasi berhasil dihapus.',
+        ]);
+    }
+
+    /**
+     * Balas chat konsultasi produk oleh admin via Web Service.
+     */
+    public function replyProductChat(Request $request, ProductInquiry $inquiry): JsonResponse
+    {
+        $validated = $request->validate([
+            'message' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $message = $inquiry->messages()->create([
+            'user_id' => $request->user()->id,
+            'sender_type' => 'admin',
+            'message' => trim($validated['message']),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => [
+                'id' => $message->id,
+                'sender_type' => 'admin',
+                'sender_name' => 'Anda (Admin)',
+                'message' => $message->message,
+                'time' => $message->created_at->format('H:i'),
+                'read_at' => false,
+            ],
+        ], 201);
+    }
+
+    /**
+     * Balas chat pesanan oleh admin via Web Service.
+     */
+    public function replyOrderChat(Request $request, Order $order): JsonResponse
+    {
+        $validated = $request->validate([
+            'message' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $message = $order->messages()->create([
+            'user_id' => $request->user()->id,
+            'sender_type' => 'admin',
+            'message' => trim($validated['message']),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => [
+                'id' => $message->id,
+                'sender_type' => 'admin',
+                'sender_name' => 'Anda (Admin)',
+                'message' => $message->message,
+                'time' => $message->created_at->format('H:i'),
+                'read_at' => false,
+            ],
+        ], 201);
     }
 
     public function storeCategory(CategoryRequest $request): JsonResponse

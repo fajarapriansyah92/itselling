@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\OrderMessage;
 use App\Models\ProductInquiry;
 use App\Models\ProductInquiryMessage;
+use App\Services\WebServiceClient;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,6 +15,8 @@ use Illuminate\View\View;
 
 class OrderChatController extends Controller
 {
+    public function __construct(private readonly WebServiceClient $webService) {}
+
     /**
      * Tampilkan inbox semua percakapan pesanan dan konsultasi produk dari pelanggan.
      */
@@ -131,13 +134,24 @@ class OrderChatController extends Controller
     }
 
     /**
-     * Admin mengirim balasan ke pelanggan terkait konsultasi produk ini.
+     * Admin mengirim balasan ke pelanggan terkait konsultasi produk lewat Web Service.
      */
     public function replyProduct(Request $request, ProductInquiry $inquiry): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'message' => ['required', 'string', 'max:2000'],
         ]);
+
+        if ($this->webService->isRemoteEnabled()) {
+            // Kirim balasan konsultasi produk via POST /api/v1/admin/chats/product/{id}/reply
+            $response = $this->webService->post("/admin/chats/product/{$inquiry->id}/reply", $validated);
+
+            if ($request->wantsJson()) {
+                return response()->json($response->json(), $response->status());
+            }
+
+            return back()->with('status', 'Pesan balasan konsultasi berhasil dikirim ke pelanggan.');
+        }
 
         $message = $inquiry->messages()->create([
             'user_id' => $request->user()->id,
@@ -194,13 +208,24 @@ class OrderChatController extends Controller
     }
 
     /**
-     * Admin mengirim pesan balasan ke pelanggan untuk pesanan ini.
+     * Admin mengirim pesan balasan ke pelanggan untuk pesanan ini lewat Web Service.
      */
     public function store(Request $request, Order $order): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'message' => ['required', 'string', 'max:2000'],
         ]);
+
+        if ($this->webService->isRemoteEnabled()) {
+            // Kirim balasan chat pesanan via POST /api/v1/admin/chats/{order}/reply
+            $response = $this->webService->post("/admin/chats/{$order->order_number}/reply", $validated);
+
+            if ($request->wantsJson()) {
+                return response()->json($response->json(), $response->status());
+            }
+
+            return back()->with('status', 'Pesan balasan berhasil dikirim ke pelanggan.');
+        }
 
         $message = $order->messages()->create([
             'user_id' => $request->user()->id,

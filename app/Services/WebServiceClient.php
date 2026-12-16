@@ -76,6 +76,8 @@ class WebServiceClient
     }
 
     /**
+     * Kirim HTTP PUT ke Web Service dengan JWT Bearer Token.
+     *
      * @param  array<string, mixed>  $payload
      */
     public function put(string $endpoint, array $payload = []): Response
@@ -83,6 +85,19 @@ class WebServiceClient
         return $this->http()->put(ltrim($endpoint, '/'), $payload);
     }
 
+    /**
+     * Kirim HTTP PATCH ke Web Service dengan JWT Bearer Token.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public function patch(string $endpoint, array $payload = []): Response
+    {
+        return $this->http()->patch(ltrim($endpoint, '/'), $payload);
+    }
+
+    /**
+     * Kirim HTTP DELETE ke Web Service dengan JWT Bearer Token.
+     */
     public function delete(string $endpoint): Response
     {
         return $this->http()->delete(ltrim($endpoint, '/'));
