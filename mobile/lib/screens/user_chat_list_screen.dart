@@ -214,7 +214,8 @@ class _UserChatListScreenState extends State<UserChatListScreen> {
               ),
               const SizedBox(height: 24),
               FilledButton.icon(
-                onPressed: () => Navigator.of(context).pop(),
+                // Kirim sinyal 'open_catalog' agar halaman pemanggil langsung pindah ke tab Katalog
+                onPressed: () => Navigator.of(context).pop('open_catalog'),
                 icon: const Icon(Icons.storefront_rounded, size: 18),
                 label: const Text('Jelajahi Katalog'),
                 style: FilledButton.styleFrom(

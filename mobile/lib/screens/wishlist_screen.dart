@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
+import '../core/app_toast.dart';
 import 'package:provider/provider.dart';
 
 import '../core/formatters.dart';
@@ -26,9 +27,16 @@ class WishlistScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.white,
         foregroundColor: _textDark,
+        // Paksa warna ikon gelap agar tombol back tidak ikut warna putih dari tema global
+        iconTheme: const IconThemeData(color: _textDark),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 1,
+        leading: IconButton(
+          tooltip: 'Kembali',
+          icon: const Icon(Icons.arrow_back_rounded, color: _textDark),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
         title: const Text(
           'Produk Favorit',
           style: TextStyle(color: _textDark, fontSize: 16, fontWeight: FontWeight.w800),
@@ -154,7 +162,7 @@ class WishlistScreen extends StatelessWidget {
                                     onPressed: product.isAvailable
                                         ? () {
                                             context.read<CartProvider>().add(product, 1);
-                                            ScaffoldMessenger.of(context).showSnackBar(
+                                            AppToast.showSnackBar(context, 
                                               SnackBar(
                                                 behavior: SnackBarBehavior.floating,
                                                 backgroundColor: _primaryBlue,

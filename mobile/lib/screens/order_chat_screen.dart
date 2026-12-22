@@ -1,5 +1,6 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:flutter/material.dart';
+import '../core/app_toast.dart';
 
 import '../core/api_client.dart';
 import '../models/models.dart';
@@ -35,11 +36,11 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
   Timer? _pollingTimer;
 
   final List<String> _quickQuestions = [
-    '📦 Kapan barang dikirim?',
-    '🛠️ Kapan estimasi teknisi datang?',
-    '📑 Mohon info nomor resi',
-    '💳 Konfirmasi status pembayaran',
-    '🛡️ Bagaimana klaim garansi hardware?',
+    'ðŸ“¦ Kapan barang dikirim?',
+    'ðŸ› ï¸ Kapan estimasi teknisi datang?',
+    'ðŸ“‘ Mohon info nomor resi',
+    'ðŸ’³ Konfirmasi status pembayaran',
+    'ðŸ›¡ï¸ Bagaimana klaim garansi hardware?',
   ];
 
   @override
@@ -139,7 +140,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
     } on ApiException catch (e) {
       if (mounted) {
         setState(() => _isSending = false);
-        ScaffoldMessenger.of(context).showSnackBar(
+        AppToast.showSnackBar(context, 
           SnackBar(
             backgroundColor: Colors.white,
             content: Text(e.message, style: const TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w700)),
@@ -149,7 +150,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isSending = false);
-        ScaffoldMessenger.of(context).showSnackBar(
+        AppToast.showSnackBar(context, 
           SnackBar(
             backgroundColor: Colors.white,
             content: Text('Gagal mengirim pesan: $e', style: const TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w700)),
@@ -196,7 +197,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: _textDark),
                   ),
                   Text(
-                    'Pesanan #${widget.orderNumber}${widget.orderStatusLabel != null ? ' • ${widget.orderStatusLabel}' : ''}',
+                    'Pesanan #${widget.orderNumber}${widget.orderStatusLabel != null ? ' â€¢ ${widget.orderStatusLabel}' : ''}',
                     style: const TextStyle(fontSize: 11, color: _textMuted),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

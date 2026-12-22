@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
+import '../core/app_toast.dart';
 
 import '../core/api_client.dart';
 import '../core/formatters.dart';
@@ -87,7 +88,7 @@ class OrdersScreenState extends State<OrdersScreen> {
       }
     } on ApiException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        AppToast.showSnackBar(context, 
           SnackBar(
             behavior: SnackBarBehavior.floating,
             backgroundColor: Colors.white,

@@ -208,14 +208,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
         foregroundColor: Colors.white,
         title: Row(
           children: [
+            // Logo resmi Digital Solusi Cerdas (DSC) di AppBar halaman pendaftaran
             Container(
-              width: 30,
-              height: 30,
+              width: 32,
+              height: 32,
+              padding: const EdgeInsets.all(2),
               decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-              child: const Center(
-                child: Text(
-                  'DSC',
-                  style: TextStyle(color: _brandBlue, fontSize: 10, fontWeight: FontWeight.w800),
+              child: ClipOval(
+                child: Image.asset(
+                  'assets/images/dsc_logo.png',
+                  fit: BoxFit.cover,
                 ),
               ),
             ),

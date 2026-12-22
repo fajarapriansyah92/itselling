@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
+import '../core/app_toast.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
@@ -67,7 +68,7 @@ class _VouchersScreenState extends State<VouchersScreen> {
   /// Salin kode voucher ke clipboard agar mudah ditempel di halaman Checkout.
   void _copyCode(String code) {
     Clipboard.setData(ClipboardData(text: code));
-    ScaffoldMessenger.of(context).showSnackBar(
+    AppToast.showSnackBar(context, 
       SnackBar(
         behavior: SnackBarBehavior.floating,
         backgroundColor: _primaryBlue,
@@ -83,9 +84,16 @@ class _VouchersScreenState extends State<VouchersScreen> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         foregroundColor: _textDark,
+        // Paksa warna ikon gelap agar tombol back tidak ikut warna putih dari tema global
+        iconTheme: const IconThemeData(color: _textDark),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 1,
+        leading: IconButton(
+          tooltip: 'Kembali',
+          icon: const Icon(Icons.arrow_back_rounded, color: _textDark),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
         title: const Text(
           'Voucher & Promo Saya',
           style: TextStyle(color: _textDark, fontSize: 16, fontWeight: FontWeight.w800),
@@ -249,8 +257,8 @@ class _VouchersScreenState extends State<VouchersScreen> {
                   const SizedBox(height: 4),
                   Text(
                     voucher.minOrder > 0
-                        ? 'Min. belanja ${formatRupiah(voucher.minOrder)}${voucher.maxDiscount != null ? ' · Maks ${formatRupiah(voucher.maxDiscount!)}' : ''}'
-                        : 'Tanpa minimal belanja${voucher.maxDiscount != null ? ' · Maks ${formatRupiah(voucher.maxDiscount!)}' : ''}',
+                        ? 'Min. belanja ${formatRupiah(voucher.minOrder)}${voucher.maxDiscount != null ? ' Â· Maks ${formatRupiah(voucher.maxDiscount!)}' : ''}'
+                        : 'Tanpa minimal belanja${voucher.maxDiscount != null ? ' Â· Maks ${formatRupiah(voucher.maxDiscount!)}' : ''}',
                     style: const TextStyle(color: _textMuted, fontSize: 11.5),
                   ),
                   const SizedBox(height: 2),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_toast.dart';
 import 'package:provider/provider.dart';
 
 import '../core/api_client.dart';
@@ -61,7 +62,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             phone: _phoneController.text.trim(),
             address: _addressController.text.trim(),
           );
-      messenger.showSnackBar(
+      AppToast.showWithMessenger(messenger, 
         SnackBar(
           behavior: SnackBarBehavior.floating,
           backgroundColor: Colors.white,
@@ -123,8 +124,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         foregroundColor: _textDark,
+        // Paksa warna ikon gelap agar tombol back tidak ikut warna putih dari tema global
+        iconTheme: const IconThemeData(color: _textDark),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 1,
+        leading: IconButton(
+          tooltip: 'Kembali',
+          icon: const Icon(Icons.arrow_back_rounded, color: _textDark),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
         title: const Text('Ubah Profil Diri', style: TextStyle(color: _textDark, fontWeight: FontWeight.w800, fontSize: 16.5)),
       ),
       body: Form(

@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
+import '../core/app_toast.dart';
 import 'package:flutter/services.dart';
 import '../core/api_client.dart';
 import '../core/formatters.dart';
@@ -62,7 +63,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       if (mounted) {
         setState(() => _order = order);
       }
-      messenger.showSnackBar(
+      AppToast.showWithMessenger(messenger, 
         SnackBar(
           behavior: SnackBarBehavior.floating,
           backgroundColor: Colors.white,
@@ -86,7 +87,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         ),
       );
     } on ApiException catch (error) {
-      messenger.showSnackBar(
+      AppToast.showWithMessenger(messenger, 
         SnackBar(
           behavior: SnackBarBehavior.floating,
           backgroundColor: Colors.white,
@@ -204,7 +205,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   void _copyToClipboard(String text, String label) {
     Clipboard.setData(ClipboardData(text: text));
-    ScaffoldMessenger.of(context).showSnackBar(
+    AppToast.showSnackBar(context, 
       SnackBar(
         behavior: SnackBarBehavior.floating,
         backgroundColor: Colors.white,
@@ -243,11 +244,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         return StatefulBuilder(
           builder: (context, setModalState) {
             final labels = {
-              1: 'Sangat Kecewa ⭐',
-              2: 'Kurang Puas ⭐⭐',
-              3: 'Cukup ⭐⭐⭐',
-              4: 'Puas & Bagus ⭐⭐⭐⭐',
-              5: 'Sangat Puas & Rekomendasi! ⭐⭐⭐⭐⭐',
+              1: 'Sangat Kecewa â­',
+              2: 'Kurang Puas â­â­',
+              3: 'Cukup â­â­â­',
+              4: 'Puas & Bagus â­â­â­â­',
+              5: 'Sangat Puas & Rekomendasi! â­â­â­â­â­',
             };
 
             return Padding(
@@ -368,7 +369,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             : () async {
                                 final text = commentCtrl.text.trim();
                                 if (text.length < 3) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
+                                  AppToast.showSnackBar(context, 
                                     const SnackBar(content: Text('Ulasan minimal 3 karakter.')),
                                   );
                                   return;
@@ -387,7 +388,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                     Navigator.pop(ctx);
                                   }
                                   if (mounted) {
-                                    messenger.showSnackBar(
+                                    AppToast.showWithMessenger(messenger, 
                                       const SnackBar(
                                         behavior: SnackBarBehavior.floating,
                                         content: Text('Terima kasih! Ulasan Anda berhasil disimpan.'),
@@ -400,7 +401,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                     setModalState(() => isSubmitting = false);
                                   }
                                   if (mounted) {
-                                    messenger.showSnackBar(
+                                    AppToast.showWithMessenger(messenger, 
                                       SnackBar(content: Text('Gagal menyimpan ulasan: $e')),
                                     );
                                   }
@@ -781,7 +782,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                 const SizedBox(height: 2),
                                 Text(
                                   order.paymentChannel != null && order.paymentChannel!.isNotEmpty
-                                      ? 'Metode: ${order.paymentChannel} • Diverifikasi sistem'
+                                      ? 'Metode: ${order.paymentChannel} â€¢ Diverifikasi sistem'
                                       : 'Pembayaran telah diverifikasi lunas oleh sistem.',
                                   style: const TextStyle(fontSize: 11.5, color: _textMuted),
                                 ),
@@ -895,7 +896,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Text(item.productName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: _textDark)),
-                                          Text('${item.quantity} × ${formatRupiah(item.price)}', style: const TextStyle(fontSize: 12, color: _textMuted)),
+                                          Text('${item.quantity} Ã— ${formatRupiah(item.price)}', style: const TextStyle(fontSize: 12, color: _textMuted)),
                                         ],
                                       ),
                                     ),
@@ -1098,7 +1099,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                               const Icon(Icons.star_rounded, size: 15, color: Color(0xFFF59E0B)),
                                               const SizedBox(width: 4),
                                               Text(
-                                                'Rating: ${item.review?.rating ?? 5} ⭐',
+                                                'Rating: ${item.review?.rating ?? 5} â­',
                                                 style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF059669)),
                                               ),
                                               const SizedBox(width: 8),

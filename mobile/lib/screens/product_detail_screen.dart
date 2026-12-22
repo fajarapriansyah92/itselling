@@ -1,6 +1,7 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../core/app_toast.dart';
 import 'package:provider/provider.dart';
 
 import '../core/api_client.dart';
@@ -383,7 +384,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                     );
                                   } else {
                                     messenger.clearSnackBars();
-                                    messenger.showSnackBar(
+                                    AppToast.showWithMessenger(messenger, 
                                       SnackBar(
                                         behavior: SnackBarBehavior.floating,
                                         duration: const Duration(milliseconds: 2800),
@@ -430,7 +431,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                   }
                                 } else {
                                   messenger.clearSnackBars();
-                                  messenger.showSnackBar(
+                                  AppToast.showWithMessenger(messenger, 
                                     SnackBar(
                                       behavior: SnackBarBehavior.floating,
                                       duration: const Duration(seconds: 3),
@@ -582,7 +583,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 onPressed: () async {
                   final added = await wishlist.toggle(_product);
                   if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  AppToast.showSnackBar(context, 
                     SnackBar(
                       behavior: SnackBarBehavior.floating,
                       duration: const Duration(seconds: 2),
@@ -676,8 +677,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       const SizedBox(width: 2),
                       Text(
                         _product.reviewsCount > 0
-                            ? '${_product.ratingAverage.toStringAsFixed(1)} (${_product.reviewsCount} ulasan) · Teruji'
-                            : 'Belum ada ulasan · Teruji',
+                            ? '${_product.ratingAverage.toStringAsFixed(1)} (${_product.reviewsCount} ulasan) Â· Teruji'
+                            : 'Belum ada ulasan Â· Teruji',
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textDark),
                       ),
                     ],
@@ -990,7 +991,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         _ProductBenefit(
           icon: Icons.shield_rounded,
           color: _primaryBlue,
-          title: 'Garansi Resmi Distributor 1–2 Tahun',
+          title: 'Garansi Resmi Distributor 1â€“2 Tahun',
           desc: 'Unit 100% original dan baru, didukung layanan klaim purnajual authorized service center di Indonesia.',
         ),
         _ProductBenefit(

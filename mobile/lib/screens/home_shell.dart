@@ -38,7 +38,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     const CatalogScreen(),
     const CartScreen(),
     OrdersScreen(key: _ordersKey),
-    const ProfileScreen(),
+    // Berikan callback agar tombol "Jelajahi Katalog" di sub-menu Profil bisa langsung pindah ke tab Katalog
+    ProfileScreen(onBrowseCatalog: () => setState(() => _index = _catalogTab)),
   ];
 
   @override

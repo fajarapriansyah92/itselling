@@ -1,5 +1,6 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:flutter/material.dart';
+import '../core/app_toast.dart';
 
 import '../core/api_client.dart';
 import '../core/formatters.dart';
@@ -35,11 +36,11 @@ class _ProductChatScreenState extends State<ProductChatScreen> {
   static const Color _borderLight = Color(0xFFE5E7EB);
 
   final List<String> _quickQuestions = [
-    '📦 Apakah unit ini ready siap kirim?',
-    '🛡️ Bagaimana garansi & keaslian lisensinya?',
-    '📄 Apakah bisa terbit Faktur Pajak resmi kantor?',
-    '🛠️ Apakah melayani survei / jasa instalasi langsung?',
-    '⚡ Berapa estimasi pengerjaan / pengiriman?',
+    'ðŸ“¦ Apakah unit ini ready siap kirim?',
+    'ðŸ›¡ï¸ Bagaimana garansi & keaslian lisensinya?',
+    'ðŸ“„ Apakah bisa terbit Faktur Pajak resmi kantor?',
+    'ðŸ› ï¸ Apakah melayani survei / jasa instalasi langsung?',
+    'âš¡ Berapa estimasi pengerjaan / pengiriman?',
   ];
 
   @override
@@ -139,7 +140,7 @@ class _ProductChatScreenState extends State<ProductChatScreen> {
     } on ApiException catch (e) {
       if (mounted) {
         setState(() => _isSending = false);
-        ScaffoldMessenger.of(context).showSnackBar(
+        AppToast.showSnackBar(context, 
           SnackBar(
             backgroundColor: const Color(0xFFEF4444),
             content: Text(e.message),
@@ -149,7 +150,7 @@ class _ProductChatScreenState extends State<ProductChatScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isSending = false);
-        ScaffoldMessenger.of(context).showSnackBar(
+        AppToast.showSnackBar(context, 
           SnackBar(
             backgroundColor: const Color(0xFFEF4444),
             content: Text('Gagal mengirim pesan: $e'),
@@ -195,7 +196,7 @@ class _ProductChatScreenState extends State<ProductChatScreen> {
                       Icon(Icons.circle, color: Color(0xFF10B981), size: 8),
                       SizedBox(width: 5),
                       Text(
-                        'Online · PT Digital Solusi Cerdas',
+                        'Online Â· PT Digital Solusi Cerdas',
                         style: TextStyle(fontSize: 11, color: _textMuted, fontWeight: FontWeight.w500),
                       ),
                     ],

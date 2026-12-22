@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -1199,7 +1199,7 @@ class _AutoPromoBannerSliderState extends State<_AutoPromoBannerSlider> {
                       InkWell(
                         onTap: () {
                           widget.onFilterSelected(promo.filterType);
-                          ScaffoldMessenger.of(context).showSnackBar(
+                          AppToast.showSnackBar(context, 
                             SnackBar(
                               behavior: SnackBarBehavior.floating,
                               backgroundColor: Colors.white,
@@ -1284,9 +1284,9 @@ class EnterpriseProductCard extends StatelessWidget {
         ? p.shortDescription
         : p.description;
 
-    if (text.contains('•')) {
+    if (text.contains('â€¢')) {
       final bullets = text
-          .split('•')
+          .split('â€¢')
           .map((e) => e.trim())
           .where((e) => e.isNotEmpty && e.length < 50)
           .take(4)
@@ -1297,7 +1297,7 @@ class EnterpriseProductCard extends StatelessWidget {
     if (text.contains('\n')) {
       final lines = text
           .split('\n')
-          .map((e) => e.replaceAll(RegExp(r'^[-*•\d\.\s]+'), '').trim())
+          .map((e) => e.replaceAll(RegExp(r'^[-*â€¢\d\.\s]+'), '').trim())
           .where((e) => e.isNotEmpty && e.length < 50)
           .take(4)
           .toList();

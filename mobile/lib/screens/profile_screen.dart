@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_toast.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_config.dart';
@@ -13,7 +14,10 @@ import 'vouchers_screen.dart';
 import 'wishlist_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.onBrowseCatalog});
+
+  /// Callback opsional untuk langsung berpindah ke tab Katalog di HomeShell.
+  final VoidCallback? onBrowseCatalog;
 
   static const Color _bgPage = Color(0xFFF3F6FC);
   static const Color _primaryBlue = Color(0xFF1B64F2);
@@ -130,7 +134,7 @@ class ProfileScreen extends StatelessWidget {
               FilledButton.icon(
                 onPressed: () {
                   Navigator.of(context).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  AppToast.showSnackBar(context, 
                     SnackBar(
                       behavior: SnackBarBehavior.floating,
                       backgroundColor: Colors.white,
@@ -466,7 +470,15 @@ class ProfileScreen extends StatelessWidget {
                   title: const Text('Pusat Konsultasi & Chat Produk', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: _textDark)),
                   subtitle: const Text('Riwayat diskusi spesifikasi teknis & tanya admin', style: TextStyle(fontSize: 12, color: _textMuted)),
                   trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF9CA3AF)),
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UserChatListScreen())),
+                  onTap: () async {
+                    final result = await Navigator.of(context).push<String>(
+                      MaterialPageRoute(builder: (_) => const UserChatListScreen()),
+                    );
+                    // Jika pengguna klik "Jelajahi Katalog" saat daftar chat kosong, arahkan langsung ke tab Katalog
+                    if (result == 'open_catalog') {
+                      onBrowseCatalog?.call();
+                    }
+                  },
                 ),
                 const Divider(height: 1, indent: 64, color: _borderLight),
                 ListTile(
@@ -502,7 +514,7 @@ class ProfileScreen extends StatelessWidget {
           const SizedBox(height: 24),
           Center(
             child: Text(
-              '${AppConfig.appName} · Versi 1.2.0',
+              '${AppConfig.appName} Â· Versi 1.2.0',
               style: const TextStyle(fontSize: 12, color: _textMuted, fontWeight: FontWeight.w500),
             ),
           ),

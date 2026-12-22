@@ -14,7 +14,7 @@ class AppToast {
 
   static Timer? _activeTimer;
 
-  /// Tampilkan SnackBar custom dengan jaminan auto-dismiss sesuai durasi (default 2,5 detik).
+  /// Tampilkan SnackBar custom dengan jaminan auto-dismiss sesuai durasi (default 2,6 detik).
   static void showSnackBar(
     BuildContext context,
     SnackBar snackBar, {
@@ -22,7 +22,15 @@ class AppToast {
   }) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
+    showWithMessenger(messenger, snackBar, autoDismiss: autoDismiss);
+  }
 
+  /// Varian aman dipakai setelah proses `await` dengan `ScaffoldMessengerState` yang sudah ditangkap sebelumnya.
+  static void showWithMessenger(
+    ScaffoldMessengerState messenger,
+    SnackBar snackBar, {
+    Duration autoDismiss = const Duration(milliseconds: 2600),
+  }) {
     // Batalkan timer lama & bersihkan antrian SnackBar sebelumnya agar tidak menumpuk
     _activeTimer?.cancel();
     messenger.clearSnackBars();
