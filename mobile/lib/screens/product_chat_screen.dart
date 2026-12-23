@@ -36,11 +36,11 @@ class _ProductChatScreenState extends State<ProductChatScreen> {
   static const Color _borderLight = Color(0xFFE5E7EB);
 
   final List<String> _quickQuestions = [
-    'ðŸ“¦ Apakah unit ini ready siap kirim?',
-    'ðŸ›¡ï¸ Bagaimana garansi & keaslian lisensinya?',
-    'ðŸ“„ Apakah bisa terbit Faktur Pajak resmi kantor?',
-    'ðŸ› ï¸ Apakah melayani survei / jasa instalasi langsung?',
-    'âš¡ Berapa estimasi pengerjaan / pengiriman?',
+    '📦 Apakah unit ini ready siap kirim?',
+    '🛡️ Bagaimana garansi & keaslian lisensinya?',
+    '📄 Apakah bisa terbit Faktur Pajak resmi kantor?',
+    '🛠️ Apakah melayani survei / jasa instalasi langsung?',
+    '⚡ Berapa estimasi pengerjaan / pengiriman?',
   ];
 
   @override
@@ -196,7 +196,7 @@ class _ProductChatScreenState extends State<ProductChatScreen> {
                       Icon(Icons.circle, color: Color(0xFF10B981), size: 8),
                       SizedBox(width: 5),
                       Text(
-                        'Online Â· PT Digital Solusi Cerdas',
+                        'Online · PT Digital Solusi Cerdas',
                         style: TextStyle(fontSize: 11, color: _textMuted, fontWeight: FontWeight.w500),
                       ),
                     ],

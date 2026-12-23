@@ -201,7 +201,7 @@ class _OrderInvoiceScreenState extends State<OrderInvoiceScreen> {
                                 ),
                                 SizedBox(height: 2),
                                 Text(
-                                  'STRUK INVOICE RESMI Â· itselling.my.id',
+                                  'STRUK INVOICE RESMI · itselling.my.id',
                                   style: TextStyle(
                                     color: Color(0xFFDBEAFE),
                                     fontSize: 10,

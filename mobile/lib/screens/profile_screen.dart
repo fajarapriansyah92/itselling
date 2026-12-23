@@ -514,7 +514,7 @@ class ProfileScreen extends StatelessWidget {
           const SizedBox(height: 24),
           Center(
             child: Text(
-              '${AppConfig.appName} Â· Versi 1.2.0',
+              '${AppConfig.appName} · Versi 1.2.0',
               style: const TextStyle(fontSize: 12, color: _textMuted, fontWeight: FontWeight.w500),
             ),
           ),

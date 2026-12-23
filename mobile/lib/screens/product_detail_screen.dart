@@ -677,8 +677,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       const SizedBox(width: 2),
                       Text(
                         _product.reviewsCount > 0
-                            ? '${_product.ratingAverage.toStringAsFixed(1)} (${_product.reviewsCount} ulasan) Â· Teruji'
-                            : 'Belum ada ulasan Â· Teruji',
+                            ? '${_product.ratingAverage.toStringAsFixed(1)} (${_product.reviewsCount} ulasan) · Teruji'
+                            : 'Belum ada ulasan · Teruji',
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _textDark),
                       ),
                     ],
@@ -991,7 +991,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         _ProductBenefit(
           icon: Icons.shield_rounded,
           color: _primaryBlue,
-          title: 'Garansi Resmi Distributor 1â€“2 Tahun',
+          title: 'Garansi Resmi Distributor 1–2 Tahun',
           desc: 'Unit 100% original dan baru, didukung layanan klaim purnajual authorized service center di Indonesia.',
         ),
         _ProductBenefit(

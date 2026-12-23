@@ -36,11 +36,11 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
   Timer? _pollingTimer;
 
   final List<String> _quickQuestions = [
-    'ðŸ“¦ Kapan barang dikirim?',
-    'ðŸ› ï¸ Kapan estimasi teknisi datang?',
-    'ðŸ“‘ Mohon info nomor resi',
-    'ðŸ’³ Konfirmasi status pembayaran',
-    'ðŸ›¡ï¸ Bagaimana klaim garansi hardware?',
+    '📦 Kapan barang dikirim?',
+    '🛠️ Kapan estimasi teknisi datang?',
+    '📑 Mohon info nomor resi',
+    '💳 Konfirmasi status pembayaran',
+    '🛡️ Bagaimana klaim garansi hardware?',
   ];
 
   @override
@@ -197,7 +197,7 @@ class _OrderChatScreenState extends State<OrderChatScreen> {
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: _textDark),
                   ),
                   Text(
-                    'Pesanan #${widget.orderNumber}${widget.orderStatusLabel != null ? ' â€¢ ${widget.orderStatusLabel}' : ''}',
+                    'Pesanan #${widget.orderNumber}${widget.orderStatusLabel != null ? ' • ${widget.orderStatusLabel}' : ''}',
                     style: const TextStyle(fontSize: 11, color: _textMuted),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

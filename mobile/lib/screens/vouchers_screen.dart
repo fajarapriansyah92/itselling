@@ -257,8 +257,8 @@ class _VouchersScreenState extends State<VouchersScreen> {
                   const SizedBox(height: 4),
                   Text(
                     voucher.minOrder > 0
-                        ? 'Min. belanja ${formatRupiah(voucher.minOrder)}${voucher.maxDiscount != null ? ' Â· Maks ${formatRupiah(voucher.maxDiscount!)}' : ''}'
-                        : 'Tanpa minimal belanja${voucher.maxDiscount != null ? ' Â· Maks ${formatRupiah(voucher.maxDiscount!)}' : ''}',
+                        ? 'Min. belanja ${formatRupiah(voucher.minOrder)}${voucher.maxDiscount != null ? ' · Maks ${formatRupiah(voucher.maxDiscount!)}' : ''}'
+                        : 'Tanpa minimal belanja${voucher.maxDiscount != null ? ' · Maks ${formatRupiah(voucher.maxDiscount!)}' : ''}',
                     style: const TextStyle(color: _textMuted, fontSize: 11.5),
                   ),
                   const SizedBox(height: 2),

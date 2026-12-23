@@ -667,7 +667,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> with SingleTickerProvid
                 decoration: _inputDec(
                   'CVV',
                   Icons.lock_outline,
-                  hintText: 'â€¢â€¢â€¢',
+                  hintText: '•••',
                   suffixIcon: IconButton(
                     icon: Icon(_obscureCvv ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 18, color: _textMuted),
                     onPressed: () => setState(() => _obscureCvv = !_obscureCvv),
@@ -707,7 +707,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> with SingleTickerProvid
   }
 
   Widget _buildCardPreview() {
-    final cardNum = _cardNumberController.text.isEmpty ? 'â€¢â€¢â€¢â€¢ â€¢â€¢â€¢â€¢ â€¢â€¢â€¢â€¢ â€¢â€¢â€¢â€¢' : _cardNumberController.text.padRight(19, 'â€¢').substring(0, 19).replaceAll('', ' ').trim();
+    final cardNum = _cardNumberController.text.isEmpty ? '•••• •••• •••• ••••' : _cardNumberController.text.padRight(19, '•').substring(0, 19).replaceAll('', ' ').trim();
     final expiry = _expiryController.text.isEmpty ? 'MM/TT' : _expiryController.text;
     final holder = _cardHolderController.text.isEmpty ? 'NAMA PEMEGANG KARTU' : _cardHolderController.text.toUpperCase();
 
@@ -1228,7 +1228,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> with SingleTickerProvid
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      '${_appliedVoucher!.code} (-${_appliedVoucher!.discountPercent}%) Â· Hemat ${formatRupiah(_appliedVoucher!.discountAmount)}',
+                      '${_appliedVoucher!.code} (-${_appliedVoucher!.discountPercent}%) · Hemat ${formatRupiah(_appliedVoucher!.discountAmount)}',
                       style: const TextStyle(color: Color(0xFF065F46), fontSize: 12, fontWeight: FontWeight.w800),
                     ),
                   ),
@@ -1331,7 +1331,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> with SingleTickerProvid
                 ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
                 : const Icon(Icons.lock_outline_rounded, size: 18),
             label: Text(
-              _isSubmitting ? 'Memproses Transaksi...' : 'Bayar Sekarang  â€¢  ${formatRupiah(_finalTotal(cart))}',
+              _isSubmitting ? 'Memproses Transaksi...' : 'Bayar Sekarang  •  ${formatRupiah(_finalTotal(cart))}',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
             ),
           ),

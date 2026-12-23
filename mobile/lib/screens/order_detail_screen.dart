@@ -244,11 +244,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         return StatefulBuilder(
           builder: (context, setModalState) {
             final labels = {
-              1: 'Sangat Kecewa â­',
-              2: 'Kurang Puas â­â­',
-              3: 'Cukup â­â­â­',
-              4: 'Puas & Bagus â­â­â­â­',
-              5: 'Sangat Puas & Rekomendasi! â­â­â­â­â­',
+              1: 'Sangat Kecewa ⭐',
+              2: 'Kurang Puas ⭐⭐',
+              3: 'Cukup ⭐⭐⭐',
+              4: 'Puas & Bagus ⭐⭐⭐⭐',
+              5: 'Sangat Puas & Rekomendasi! ⭐⭐⭐⭐⭐',
             };
 
             return Padding(
@@ -782,7 +782,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                 const SizedBox(height: 2),
                                 Text(
                                   order.paymentChannel != null && order.paymentChannel!.isNotEmpty
-                                      ? 'Metode: ${order.paymentChannel} â€¢ Diverifikasi sistem'
+                                      ? 'Metode: ${order.paymentChannel} • Diverifikasi sistem'
                                       : 'Pembayaran telah diverifikasi lunas oleh sistem.',
                                   style: const TextStyle(fontSize: 11.5, color: _textMuted),
                                 ),
@@ -896,7 +896,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Text(item.productName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: _textDark)),
-                                          Text('${item.quantity} Ã— ${formatRupiah(item.price)}', style: const TextStyle(fontSize: 12, color: _textMuted)),
+                                          Text('${item.quantity} × ${formatRupiah(item.price)}', style: const TextStyle(fontSize: 12, color: _textMuted)),
                                         ],
                                       ),
                                     ),
@@ -1099,7 +1099,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                               const Icon(Icons.star_rounded, size: 15, color: Color(0xFFF59E0B)),
                                               const SizedBox(width: 4),
                                               Text(
-                                                'Rating: ${item.review?.rating ?? 5} â­',
+                                                'Rating: ${item.review?.rating ?? 5} ⭐',
                                                 style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF059669)),
                                               ),
                                               const SizedBox(width: 8),

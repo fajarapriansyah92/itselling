@@ -1284,9 +1284,9 @@ class EnterpriseProductCard extends StatelessWidget {
         ? p.shortDescription
         : p.description;
 
-    if (text.contains('â€¢')) {
+    if (text.contains('•')) {
       final bullets = text
-          .split('â€¢')
+          .split('•')
           .map((e) => e.trim())
           .where((e) => e.isNotEmpty && e.length < 50)
           .take(4)
@@ -1297,7 +1297,7 @@ class EnterpriseProductCard extends StatelessWidget {
     if (text.contains('\n')) {
       final lines = text
           .split('\n')
-          .map((e) => e.replaceAll(RegExp(r'^[-*â€¢\d\.\s]+'), '').trim())
+          .map((e) => e.replaceAll(RegExp(r'^[-*•\d\.\s]+'), '').trim())
           .where((e) => e.isNotEmpty && e.length < 50)
           .take(4)
           .toList();
